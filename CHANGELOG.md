@@ -2,6 +2,13 @@
 
 <!-- do not remove -->
 
+## Unreleased
+
+**Performance**
+
+- `wer()` no longer builds a full alignment table: it computes the edit distance with two rows and skips any shared prefix and suffix first. On a 3,000-word transcript, peak memory falls from about 390 MiB to under 1 MiB, and the run takes about 4x less time. Results are unchanged.
+- `llm_wer()`, `oiwer()` and `oiwer_alignment()` keep one byte per cell for the alignment table instead of a Python object, so long transcripts use far less memory (about 9 MiB instead of about 390 MiB at 3,000 words) and run about 2.5x faster. Alignments and tie-breaking are unchanged.
+
 ## 1.0.1 - 2026-11-10
 
 This patch release fixes English apostrophe handling so possessive nouns are no longer read as "is".
