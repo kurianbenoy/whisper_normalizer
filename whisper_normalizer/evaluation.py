@@ -51,24 +51,36 @@ class Alignment:
 
 
 def _levenshtein_alignment(reference: Sequence[str], hypothesis: Sequence[str]) -> Alignment:
-    costs = [[0] * (len(hypothesis) + 1) for _ in range(len(reference) + 1)]
-    back = [[None] * (len(hypothesis) + 1) for _ in range(len(reference) + 1)]
-    for i in range(1, len(reference) + 1):
-        costs[i][0], back[i][0] = i, 'd'
-    for j in range(1, len(hypothesis) + 1):
-        costs[0][j], back[0][j] = j, 'i'
-    for i, ref_word in enumerate(reference, 1):
-        for j, hyp_word in enumerate(hypothesis, 1):
-            candidates = [
-                (costs[i - 1][j - 1] + (ref_word != hyp_word), 'c' if ref_word == hyp_word else 's'),
-                (costs[i - 1][j] + 1, 'd'),
-                (costs[i][j - 1] + 1, 'i'),
-            ]
-            costs[i][j], back[i][j] = min(candidates, key=lambda item: item[0])
+    # Back-pointers are stored one byte per cell rather than one Python object
+    # per cell, and costs are kept two rows at a time.  Tie-breaking matches the
+    # original order (match/substitute, then delete, then insert).
+    n, m = len(reference), len(hypothesis)
+    back = [bytearray(m + 1) for _ in range(n + 1)]
+    back[0][1:] = b'i' * m
+    previous = list(range(m + 1))
+    for i in range(1, n + 1):
+        ref_word = reference[i - 1]
+        row_back = back[i]
+        row_back[0] = 100  # ord('d')
+        current = [i] + [0] * m
+        for j in range(1, m + 1):
+            if ref_word == hypothesis[j - 1]:
+                best, op = previous[j - 1], 99  # ord('c')
+            else:
+                best, op = previous[j - 1] + 1, 115  # ord('s')
+            cost = previous[j] + 1
+            if cost < best:
+                best, op = cost, 100  # ord('d')
+            cost = current[j - 1] + 1
+            if cost < best:
+                best, op = cost, 105  # ord('i')
+            current[j] = best
+            row_back[j] = op
+        previous = current
     aligned_ref, aligned_hyp, operations = [], [], []
-    i, j = len(reference), len(hypothesis)
+    i, j = n, m
     while i or j:
-        operation = back[i][j]
+        operation = chr(back[i][j])
         if operation in ('c', 's'):
             aligned_ref.append(reference[i - 1]); aligned_hyp.append(hypothesis[j - 1]); i -= 1; j -= 1
         elif operation == 'd':
@@ -87,21 +99,37 @@ __all__ = ['OIWER_REFERENCE_IMPLEMENTATION', 'LLM_WER_PROMPT_SOURCE', 'normalize
 def wer(reference: str, hypothesis: str) -> float:
     """Return conventional WER as a fraction, after Unicode NFC normalization."""
     reference_tokens = _tokens(reference)
-    return _levenshtein_alignment(reference_tokens, _tokens(hypothesis)).errors / len(reference_tokens) if reference_tokens else 0.0
+    if not reference_tokens:
+        return 0.0
+    # WER only needs the edit distance, not the alignment, so use the
+    # linear-memory distance instead of building a full alignment.
+    return _levenshtein_distance(reference_tokens, _tokens(hypothesis)) / len(reference_tokens)
 
 
-def _levenshtein_distance(reference: str, hypothesis: str) -> int:
+def _levenshtein_distance(reference: Sequence[str], hypothesis: Sequence[str]) -> int:
+    """Edit distance between two sequences (strings or token lists) in O(min(n, m)) memory."""
+    # A shared prefix or suffix never changes the distance; transcripts are
+    # usually mostly identical, so trimming them first saves most of the work.
+    start, end_ref, end_hyp = 0, len(reference), len(hypothesis)
+    while start < end_ref and start < end_hyp and reference[start] == hypothesis[start]:
+        start += 1
+    while end_ref > start and end_hyp > start and reference[end_ref - 1] == hypothesis[end_hyp - 1]:
+        end_ref -= 1; end_hyp -= 1
+    reference, hypothesis = reference[start:end_ref], hypothesis[start:end_hyp]
     if len(reference) < len(hypothesis):
         reference, hypothesis = hypothesis, reference
     previous_row = list(range(len(hypothesis) + 1))
     for i, ref_char in enumerate(reference, 1):
         current_row = [i] + [0] * len(hypothesis)
+        left = i
         for j, hyp_char in enumerate(hypothesis, 1):
-            current_row[j] = min(
-                previous_row[j] + 1,
-                current_row[j - 1] + 1,
-                previous_row[j - 1] + (ref_char != hyp_char),
-            )
+            best = previous_row[j - 1] + (ref_char != hyp_char)
+            above = previous_row[j] + 1
+            if above < best:
+                best = above
+            if left + 1 < best:
+                best = left + 1
+            current_row[j] = left = best
         previous_row = current_row
     return previous_row[-1]
 
