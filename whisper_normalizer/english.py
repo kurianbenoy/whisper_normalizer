@@ -835,9 +835,7 @@ def _expand_indefinite_s(match: Match) -> str:
 
 
 class EnglishTextNormalizer:
-    """## What does this module do?
-
-`EnglishTextNormalizer` began as a port of the normalizer described in Appendix C (p. 21) of [Robust Speech Recognition via Large-Scale Weak Supervision](https://cdn.openai.com/papers/whisper.pdf). Since then it has fixed several Whisper bugs and added rules so that a correct transcript matches its reference. In summary, it differs from Whisper in four ways:
+    """`EnglishTextNormalizer` began as a port of the normalizer described in Appendix C (p. 21) of [Robust Speech Recognition via Large-Scale Weak Supervision](https://cdn.openai.com/papers/whisper.pdf). Since then it has fixed several Whisper bugs and added rules so that a correct transcript matches its reference. In summary, it differs from Whisper in four ways:
 
 - **Bug fixes**: `one thousand million` keeps its multiplier. `1` only becomes `one` when it stands alone, so `1.5`, `$1` and `1%` are left alone.
 - **Better contractions**: `'s` can be a possessive (`John's car` → `johns car`), curly apostrophes work like straight ones, and `kinda`, `sorta`, `dunno` and `cause` are expanded.
