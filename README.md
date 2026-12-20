@@ -48,6 +48,19 @@ normalizer("I'm a little teapot, short and stout. Tip me over and pour me out!")
 
     'i m a little teapot short and stout tip me over and pour me out '
 
+## Comparing with Whisper
+
+The English defaults include fixes that OpenAI Whisper does not have, such as keeping possessives (`John's car` becomes `johns car`, not `john is car`). To report WER comparable with Whisper's, turn them off:
+
+``` python
+from whisper_normalizer import Normalizer
+
+Normalizer("en", compat="whisper")("John's car")
+# 'john is car'
+```
+
+See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html) for the full list and the exact Whisper version.
+
 ## Supported languages
 
 The package covers 101 languages in three tiers. Dedicated and script-tier normalizers:

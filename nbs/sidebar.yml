@@ -9,3 +9,4 @@ website:
       - 04_indic_normalizer.ipynb
       - 05_multilingual.ipynb
       - 06_evaluation.ipynb
+      - 07_whisper_differences.ipynb
