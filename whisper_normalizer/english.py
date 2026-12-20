@@ -837,7 +837,7 @@ def _expand_indefinite_s(match: Match) -> str:
 class EnglishTextNormalizer:
     """`EnglishTextNormalizer` began as a port of the normalizer described in Appendix C (p. 21) of [Robust Speech Recognition via Large-Scale Weak Supervision](https://cdn.openai.com/papers/whisper.pdf). Since then it has fixed several Whisper bugs and added rules so that a correct transcript matches its reference. In summary, it differs from Whisper in four ways:
 
-- **Bug fixes**: `one thousand million` keeps its multiplier. `1` only becomes `one` when it stands alone, so `1.5`, `$1` and `1%` are left alone.
+- **Bug fixes**: `one thousand million` keeps its multiplier. `1` only becomes `one` when it stands alone, so `1.5`, `$1` and `1%` are left alone. Whisper has since fixed the `1` bug too, so this differs only from the `openai-whisper` 20250625 release, not from the newer version that `compat="whisper"` matches.
 - **Better contractions**: `'s` can be a possessive (`John's car` → `johns car`), curly apostrophes work like straight ones, and `kinda`, `sorta`, `dunno` and `cause` are expanded.
 - **New rules for numbers and addresses**: leading zeros, a lone letter O, digits written apart, phone numbers, commas between numbers, street abbreviations, `mm` after a number, and clock times.
 - **New modes**: `compat="whisper"` gives exactly the same output as OpenAI's normalizer. `tts_mode=True` prepares text for speech synthesis.
@@ -863,7 +863,7 @@ By default it applies these steps in order. **New** marks steps Whisper doesn't 
 8. Remove commas between digits.
 9. Remove periods not followed by numbers.
 10. Remove symbols and diacritics (Unicode categories M, S and P), except period, percent and currency symbols.
-11. **Changed**: convert spelled-out numbers and currencies to Arabic numerals (`ten thousand dollars` → `$10000`), reading the numbers on each side of a comma separately (step 1). Leading zeros in IDs are kept (`account 0042`). `one thousand million` → `1000000000`, where Whisper gives `1000`. `1` becomes `one` only when it stands alone. A currency conversion that fails leaves only its own match unchanged, where Whisper puts the whole input string in its place.
+11. **Changed**: convert spelled-out numbers and currencies to Arabic numerals (`ten thousand dollars` → `$10000`), reading the numbers on each side of a comma separately (step 1). Leading zeros in IDs are kept (`account 0042`). `one thousand million` → `1000000000`, where Whisper gives `1000`. `1` becomes `one` only when it stands alone, as in current Whisper. A currency conversion that fails leaves only its own match unchanged, where Whisper puts the whole input string in its place.
 12. Convert British spellings to American ones.
 13. Remove any remaining symbols that aren't part of a number.
 14. Replace successive whitespace characters with a single space.

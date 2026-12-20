@@ -45,18 +45,34 @@ normalizer("I'm a little teapot, short and stout. Tip me over and pour me out!")
 'i m a little teapot short and stout tip me over and pour me out '
 ```
 
-## Comparing with Whisper
+## Differences from OpenAI Whisper
 
-The English defaults include fixes that OpenAI Whisper does not have, such as keeping possessives (`John's car` becomes `johns car`, not `john is car`) and leading zeros (`account 0042` stays `account 0042`, not `account 42`). To report WER comparable with Whisper's, turn them off:
+[`EnglishTextNormalizer`](https://kurianbenoy.github.io/whisper_normalizer/english.html#englishtextnormalizer) began as a port of OpenAI Whisper's English normalizer, but **its default output is no longer identical**. It fixes several Whisper bugs and adds rules so that a correct transcript matches its reference:
+
+| Change | Input | Default | Whisper |
+|--- |--- |--- |--- |
+| Possessive `'s` is not read as "is" | `John's car` | `johns car` | `john is car` |
+| Informal contractions are expanded | `kinda` | `kind of` | `kinda` |
+| Multipliers are kept | `one thousand million` | `1000000000` | `1000` |
+| Leading zeros are kept | `account 0042` | `account 0042` | `account 42` |
+| Phone numbers are joined | `(714) 555-6789` | `7145556789` | `555 6789` |
+| Commas keep numbers apart, unless both are single digits | `fifteen, nineteen forty` | `15 1940` | `151940` |
+| Street abbreviations are expanded | `123 Main St` | `123 main street` | `123 main saint` |
+| `mm` after a number is a unit | `5 mm` | `5 millimeters` | `5` |
+| Clock times match their spoken form | `3:30` | `330` | `3 30` |
+
+To report WER comparable with Whisper's, use `compat="whisper"`, which turns all of these changes off. Normalize references and hypotheses with the same setting:
 
 ```python
 from whisper_normalizer import Normalizer
 
+Normalizer("en")("John's car")
+# 'johns car'
 Normalizer("en", compat="whisper")("John's car")
 # 'john is car'
 ```
 
-See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html) for the full list and the exact Whisper version.
+See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html) for the full list and the exact Whisper version, and the [English module](https://kurianbenoy.github.io/whisper_normalizer/english.html) for every normalization step.
 
 ## Supported languages
 
