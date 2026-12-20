@@ -489,6 +489,9 @@ class EnglishSpellingNormalizer:
 
 # %% ../nbs/02_english.ipynb #6528de7a
 _NUMBER = r"\d+(?:\.\d+)?"  # an integer or decimal number
+# Scale words spoken before the currency unit: "$2.5 billion" -> "two point five billion dollars"
+_SCALES = r"thousand|million|billion|trillion"
+_UNITS = r"dollars?|euros?|pounds?"  # a unit written out after the scale word
 
 
 def _pluralize(word: str) -> str:
@@ -745,6 +748,10 @@ class EnglishTextNormalizer:
 
         def money(match):
             one, many, minor_one, minor_many = self._CURRENCIES[match.group(1)]
+            if match.group(3):  # the unit follows the scale word: "five million dollars"
+                spoken = f"{self._spell(match.group(2))} {match.group(3)} {many}"
+                written = match.group(4)  # "$5 million dollars" says the unit once
+                return f"{spoken} {written}" if written and written not in (one, many) else spoken
             whole, _dot, fraction = match.group(2).partition(".")
             if len(fraction) > 2:  # not a price: read it as a plain decimal
                 return f"{self._spell(match.group(2))} {many}"
@@ -767,7 +774,9 @@ class EnglishTextNormalizer:
             unit = "cent" if match.group(1) == "1" else "cents"
             return f"{self._spell(match.group(1))} {unit}"
 
-        s = re.sub(rf"([$€£])\s*({_NUMBER})", money, s)
+        s = re.sub(
+            rf"([$€£])\s*({_NUMBER})(?:\s+({_SCALES})(?:\s+({_UNITS}))?\b)?", money, s
+        )
         s = re.sub(rf"({_NUMBER})\s*¢", cents, s)
         s = re.sub(r"\b(\d+)(?:st|nd|rd|th)\b", ordinal, s)
         s = re.sub(
