@@ -96,8 +96,10 @@ _NUMBER_BEFORE_MM = re.compile(
     re.IGNORECASE,
 )
 # "3:30" is written "330" and "8:00" is "8", as the spoken forms are; "p m" is "pm".
+# With am/pm it is certainly a time, so written and spoken forms both become "3 30 pm".
 _CLOCK_TIME = re.compile(r"\b(\d{1,2}):(\d{2})(?![0-9])")
-_SPLIT_MERIDIEM = re.compile(r"(?<=\d) ([ap]) m\b")
+_SPLIT_MERIDIEM = re.compile(r"(?:(?<=\d)|(?<=\bone)) ([ap]) m\b")
+_TIME_WITH_MERIDIEM = re.compile(r"(?<!\S)([1-9]|1[0-9]|2[0-3])\.?([0-5][0-9]) ([ap]m)\b")
 _SUFFIX = re.compile(r"(?<![0-9])([0-9]+)\s+(st|nd|rd|th|s)\b")
 
 
@@ -861,7 +863,7 @@ class EnglishTextNormalizer:
     are `avenue`, `road` and `boulevard`.
     - `mm` after a number is kept as `millimeters`.
     - Clock times are written like spoken ones: `3:30 PM`, `3:30 p.m.` and
-    `three thirty PM` all give `330 pm`.
+    `three thirty PM` all give `3 30 pm`. Without am/pm, `3:30` and `three thirty` both give `330`.
 
     With `compat="whisper"` the output is the same as OpenAI Whisper's own `EnglishTextNormalizer`, without the
     fixes this package has made since. Use it for WER that must be comparable with Whisper's. It cannot be
@@ -1094,6 +1096,7 @@ class EnglishTextNormalizer:
         if self._text_rules:
             s = _SPOKEN_PHONE.sub(r"\1\2\3", s)
             s = _SPLIT_MERIDIEM.sub(r" \1m", s)
+            s = _TIME_WITH_MERIDIEM.sub(r"\1 \2 \3", s)
             s = _STREET_SUFFIX.sub(lambda match: _STREET_SUFFIXES[match.group(1)], s)
 
         return s
