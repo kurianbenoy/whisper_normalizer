@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="OpenAI’s English text standardisation module + more features have been added">
+
+<title>WhisperNormalizer English Module – whisper_normalizer</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-867f1156a90d6e4f4ac7cfad94621199.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+
+<link rel="stylesheet" href="styles.css">
+<meta property="og:title" content="WhisperNormalizer English Module – whisper_normalizer">
+<meta property="og:description" content="OpenAI’s English text standardisation module + more features have been added">
+<meta property="og:site_name" content="whisper_normalizer">
+<meta name="twitter:title" content="WhisperNormalizer English Module – whisper_normalizer">
+<meta name="twitter:description" content="OpenAI’s English text standardisation module + more features have been added">
+<meta name="twitter:card" content="summary">
+</head>
+
+<body class="nav-sidebar floating nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="./index.html">
+    <span class="navbar-title">whisper_normalizer</span>
+    </a>
+  </div>
+        <div class="quarto-navbar-tools tools-end">
+</div>
+          <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./english.html">WhisperNormalizer English Module</a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">whisper_normalizer</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./normalizer_api.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Normalizer API</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./basic.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">WhisperNormalizer Base Module</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01_langinfo.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Indic NLP Langinfo</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./english.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">WhisperNormalizer English Module</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./international.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">International normalizers</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04_indic_normalizer.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Indic Languages Normalizer</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./whisper_differences.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Differences from Whisper</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-does-this-module-do" id="toc-what-does-this-module-do" class="nav-link active" data-scroll-target="#what-does-this-module-do">What does this module do?</a>
+  <ul class="collapse">
+  <li><a href="#modes" id="toc-modes" class="nav-link" data-scroll-target="#modes">Modes</a></li>
+  </ul></li>
+  <li><a href="#testing-englishtextnormalizer" id="toc-testing-englishtextnormalizer" class="nav-link" data-scroll-target="#testing-englishtextnormalizer">Testing <code>EnglishTextNormalizer</code></a>
+  <ul class="collapse">
+  <li><a href="#upstream-whisper-parity-tests" id="toc-upstream-whisper-parity-tests" class="nav-link" data-scroll-target="#upstream-whisper-parity-tests">Upstream Whisper parity tests</a></li>
+  <li><a href="#where-this-package-intentionally-differs" id="toc-where-this-package-intentionally-differs" class="nav-link" data-scroll-target="#where-this-package-intentionally-differs">Where this package intentionally differs</a></li>
+  <li><a href="#tts_mode-for-english" id="toc-tts_mode-for-english" class="nav-link" data-scroll-target="#tts_mode-for-english"><code>tts_mode</code> for English</a></li>
+  </ul></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/kurianbenoy/whisper_normalizer/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">WhisperNormalizer English Module</h1>
+</div>
+
+<div>
+  <div class="description">
+    OpenAI’s English text standardisation module + more features have been added
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- WARNING: THIS FILE WAS AUTOGENERATED! DO NOT EDIT! -->
+<section id="what-does-this-module-do" class="level2">
+<h2 class="anchored" data-anchor-id="what-does-this-module-do">What does this module do?</h2>
+<p><a href="https://kurianbenoy.github.io/whisper_normalizer/english.html#englishtextnormalizer"><code>EnglishTextNormalizer</code></a> began as a port of the normalizer described in Appendix C (p.&nbsp;21) of <a href="https://cdn.openai.com/papers/whisper.pdf">Robust Speech Recognition via Large-Scale Weak Supervision</a>. Since then it has fixed several Whisper bugs and added rules so that a correct transcript matches its reference. In summary, it differs from Whisper in four ways:</p>
+<ul>
+<li><strong>Bug fixes</strong>: <code>one thousand million</code> keeps its multiplier. <code>1</code> only becomes <code>one</code> when it stands alone, so <code>1.5</code>, <code>$1</code> and <code>1%</code> are left alone. Whisper has since fixed the <code>1</code> bug too, so this differs only from the <code>openai-whisper</code> 20250625 release, not from the newer version that <code>compat="whisper"</code> matches.</li>
+<li><strong>Better contractions</strong>: <code>'s</code> can be a possessive (<code>John's car</code> → <code>johns car</code>), curly apostrophes work like straight ones, and <code>kinda</code>, <code>sorta</code>, <code>dunno</code> and <code>cause</code> are expanded.</li>
+<li><strong>New rules for numbers and addresses</strong>: leading zeros, a lone letter O, digits written apart, phone numbers, commas between numbers, street abbreviations, <code>mm</code> after a number, and clock times.</li>
+<li><strong>New modes</strong>: <code>compat="whisper"</code> gives exactly the same output as OpenAI’s normalizer. <code>tts_mode=True</code> prepares text for speech synthesis.</li>
+</ul>
+<p>By default it applies these steps in order. <strong>New</strong> marks steps Whisper doesn’t have, and <strong>Changed</strong> marks steps that work differently.</p>
+<ol type="1">
+<li><strong>New</strong>: before lowercasing, apply the rules that need the original case and punctuation:
+<ul>
+<li>Treat curly apostrophes (’) as straight ones.</li>
+<li>Join written phone numbers: <code>(714) 555-6789</code> → <code>7145556789</code>.</li>
+<li>Join single digits written apart, reading <code>o</code>/<code>oh</code> as zero: <code>4 O 5</code> → <code>405</code>.</li>
+<li>Keep numbers separated by a comma apart (<code>fifteen, nineteen forty</code> → <code>15 1940</code>) unless both are single digits. Every comma in a list ending in “and”/“or” also keeps its numbers apart.</li>
+<li>Expand <code>St</code>/<code>Dr</code> to <code>street</code>/<code>drive</code> after a street name. Before a name they stay titles (<code>Dr. Smith</code> → <code>doctor smith</code>).</li>
+<li>Read <code>mm</code> after a number as <code>millimeters</code> instead of dropping it as a filler.</li>
+<li>Read a lone <code>o</code> as zero only next to a number, so <code>O'Connor</code> and spelled names like <code>S-I-O-B-H-A-N</code> keep the letter.</li>
+<li>Write clock times the way they are spoken: <code>3:30</code> → <code>330</code>, <code>8:00</code> → <code>8</code>.</li>
+<li>Drop leading zeros that aren’t part of an ID (clock hours, numbers with a comma inside like <code>08,000</code>). Numbers in a list keep theirs: <code>02139, 02140</code>.</li>
+</ul></li>
+<li>Lowercase the text.</li>
+<li>Remove phrases between matching brackets (<code>[ ]</code>, <code>&lt; &gt;</code>).</li>
+<li>Remove phrases between matching parentheses.</li>
+<li>Remove the fillers hmm, mm, mhm, mmm, uh, um.</li>
+<li>Remove whitespace before an apostrophe.</li>
+<li><strong>Changed</strong>: expand contracted and informal forms. <code>kinda</code>, <code>sorta</code>, <code>dunno</code> and <code>cause</code> are added. Whisper reads every <code>'s</code> as “is”. Here, <code>'s</code> is “is” after personal pronouns and wh-words (<code>he's</code> → <code>he is</code>). After indefinite pronouns the next word decides (<code>someone's here</code> → <code>someone is here</code>, but <code>someone's car</code> → <code>someones car</code>). Everywhere else it is possessive (<code>John's</code> → <code>johns</code>).</li>
+<li>Remove commas between digits.</li>
+<li>Remove periods not followed by numbers.</li>
+<li>Remove symbols and diacritics (Unicode categories M, S and P), except period, percent and currency symbols.</li>
+<li><strong>Changed</strong>: convert spelled-out numbers and currencies to Arabic numerals (<code>ten thousand dollars</code> → <code>$10000</code>), reading the numbers on each side of a comma separately (step 1). Leading zeros in IDs are kept (<code>account 0042</code>). <code>one thousand million</code> → <code>1000000000</code>, where Whisper gives <code>1000</code>. <code>1</code> becomes <code>one</code> only when it stands alone, as in current Whisper. A currency conversion that fails leaves only its own match unchanged, where Whisper puts the whole input string in its place.</li>
+<li>Convert British spellings to American ones.</li>
+<li>Remove any remaining symbols that aren’t part of a number.</li>
+<li>Replace successive whitespace characters with a single space.</li>
+<li><strong>New</strong>: join spoken phone numbers (<code>415 555 0192</code> → <code>4155550192</code>), write <code>p m</code> as <code>pm</code>, write times with am/pm as <code>3 30 pm</code>, and expand <code>ave</code>/<code>rd</code>/<code>blvd</code> to <code>avenue</code>/<code>road</code>/<code>boulevard</code>.</li>
+</ol>
+<section id="modes" class="level3">
+<h3 class="anchored" data-anchor-id="modes">Modes</h3>
+<ul>
+<li><code>compat="whisper"</code>: skips every <strong>New</strong> and <strong>Changed</strong> rule, so the output matches OpenAI Whisper’s <a href="https://kurianbenoy.github.io/whisper_normalizer/english.html#englishtextnormalizer"><code>EnglishTextNormalizer</code></a> exactly. Use it when your WER must be comparable with published Whisper results.</li>
+<li><code>tts_mode=True</code>: prepares text to be read aloud instead of scored. Skips steps 1, 11 and 15, so spelled-out numbers stay as words. Digits, currencies, percentages, decimals and ordinals are spelled out. <code>&amp;</code>, <code>+</code>, <code>=</code> and <code>@</code> become words, a leading <code>-</code> becomes <code>minus</code>, phone numbers are read digit by digit, and decades are spoken (<code>1990s</code> → <code>nineteen nineties</code>). Requires <code>pip install whisper_normalizer[tts]</code> and can’t be combined with <code>compat</code>.</li>
+</ul>
+<p>See <a href="./whisper_differences.html">Differences from Whisper</a> for every case where the default output differs.</p>
+<div id="da99e3d8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-20T12:45:10.501764+00:00&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-20T12:45:10.649978+00:00&quot;,&quot;total&quot;:0.14821884400001295}}" data-execution_count="6">
+<hr>
+<p><a href="https://github.com/kurianbenoy/whisper_normalizer/blob/main/whisper_normalizer/english.py#L205" target="_blank" style="float:right; font-size:smaller">source</a></p>
+<section id="englishnumbernormalizer" class="level3">
+<h3 class="anchored" data-anchor-id="englishnumbernormalizer">EnglishNumberNormalizer</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> EnglishNumberNormalizer(</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    compat:Optional[<span class="bu">str</span>]<span class="op">=</span><span class="va">None</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>):</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><em>Convert any spelled-out numbers into arabic numbers, while handling:</em></p>
+<ul>
+<li>remove any commas</li>
+<li>keep the suffixes such as: <code>1960s</code>, <code>274th</code>, <code>32nd</code>, etc.</li>
+<li>spell out currency symbols after the number. e.g.&nbsp;<code>$20 million</code> -&gt; <code>20000000 dollars</code></li>
+<li>spell out <code>one</code> and <code>ones</code></li>
+<li>interpret successive single-digit numbers as nominal: <code>one oh one</code> -&gt; <code>101</code></li>
+<li>keep leading zeros: <code>0042</code></li>
+<li>read a lone <code>o</code> as zero only next to a number: <code>four o five</code> -&gt; <code>405</code></li>
+</ul>
+<p><code>compat="whisper"</code> gives the same output as OpenAI Whisper’s own class.</p>
+</section>
+</div>
+<div id="14265be1" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-20T12:45:10.651930+00:00&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-20T12:45:10.656095+00:00&quot;,&quot;total&quot;:0.004168250000020635}}" data-execution_count="8">
+<hr>
+<p><a href="https://github.com/kurianbenoy/whisper_normalizer/blob/main/whisper_normalizer/english.py#L685" target="_blank" style="float:right; font-size:smaller">source</a></p>
+<section id="englishspellingnormalizer" class="level3">
+<h3 class="anchored" data-anchor-id="englishspellingnormalizer">EnglishSpellingNormalizer</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> EnglishSpellingNormalizer():</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><em>Applies British-American spelling mappings as listed in [1].</em></p>
+<p>[1] https://web.archive.org/web/20230326222449/https://www.tysto.com/uk-us-spelling-list.html</p>
+</section>
+</div>
+<div id="4ab50de1" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> EnglishSpellingNormalizer()</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>n(<span class="st">"accessorise"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<pre><code>'accessorize'</code></pre>
+</div>
+</div>
+<div id="94356fe7" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-20T12:45:10.681064+00:00&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-20T12:45:10.689368+00:00&quot;,&quot;total&quot;:0.00830696500000272}}" data-execution_count="10">
+<hr>
+<p><a href="https://github.com/kurianbenoy/whisper_normalizer/blob/main/whisper_normalizer/english.py#L837" target="_blank" style="float:right; font-size:smaller">source</a></p>
+<section id="englishtextnormalizer" class="level3">
+<h3 class="anchored" data-anchor-id="englishtextnormalizer">EnglishTextNormalizer</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> EnglishTextNormalizer(</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    tts_mode:<span class="bu">bool</span><span class="op">=</span><span class="va">False</span>, compat:Optional[<span class="bu">str</span>]<span class="op">=</span><span class="va">None</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>):</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><em><a href="https://kurianbenoy.github.io/whisper_normalizer/english.html#englishtextnormalizer"><code>EnglishTextNormalizer</code></a> began as a port of the normalizer described in Appendix C (p.&nbsp;21) of <a href="https://cdn.openai.com/papers/whisper.pdf">Robust Speech Recognition via Large-Scale Weak Supervision</a>. Since then it has fixed several Whisper bugs and added rules so that a correct transcript matches its reference. In summary, it differs from Whisper in four ways:</em></p>
+<ul>
+<li><strong>Bug fixes</strong>: <code>one thousand million</code> keeps its multiplier. <code>1</code> only becomes <code>one</code> when it stands alone, so <code>1.5</code>, <code>$1</code> and <code>1%</code> are left alone. Whisper has since fixed the <code>1</code> bug too, so this differs only from the <code>openai-whisper</code> 20250625 release, not from the newer version that <code>compat="whisper"</code> matches.</li>
+<li><strong>Better contractions</strong>: <code>'s</code> can be a possessive (<code>John's car</code> → <code>johns car</code>), curly apostrophes work like straight ones, and <code>kinda</code>, <code>sorta</code>, <code>dunno</code> and <code>cause</code> are expanded.</li>
+<li><strong>New rules for numbers and addresses</strong>: leading zeros, a lone letter O, digits written apart, phone numbers, commas between numbers, street abbreviations, <code>mm</code> after a number, and clock times.</li>
+<li><strong>New modes</strong>: <code>compat="whisper"</code> gives exactly the same output as OpenAI’s normalizer. <code>tts_mode=True</code> prepares text for speech synthesis.</li>
+</ul>
+<p>By default it applies these steps in order. <strong>New</strong> marks steps Whisper doesn’t have, and <strong>Changed</strong> marks steps that work differently.</p>
+<ol type="1">
+<li><strong>New</strong>: before lowercasing, apply the rules that need the original case and punctuation:
+<ul>
+<li>Treat curly apostrophes (’) as straight ones.</li>
+<li>Join written phone numbers: <code>(714) 555-6789</code> → <code>7145556789</code>.</li>
+<li>Join single digits written apart, reading <code>o</code>/<code>oh</code> as zero: <code>4 O 5</code> → <code>405</code>.</li>
+<li>Keep numbers separated by a comma apart (<code>fifteen, nineteen forty</code> → <code>15 1940</code>) unless both are single digits. Every comma in a list ending in “and”/“or” also keeps its numbers apart.</li>
+<li>Expand <code>St</code>/<code>Dr</code> to <code>street</code>/<code>drive</code> after a street name. Before a name they stay titles (<code>Dr. Smith</code> → <code>doctor smith</code>).</li>
+<li>Read <code>mm</code> after a number as <code>millimeters</code> instead of dropping it as a filler.</li>
+<li>Read a lone <code>o</code> as zero only next to a number, so <code>O'Connor</code> and spelled names like <code>S-I-O-B-H-A-N</code> keep the letter.</li>
+<li>Write clock times the way they are spoken: <code>3:30</code> → <code>330</code>, <code>8:00</code> → <code>8</code>.</li>
+<li>Drop leading zeros that aren’t part of an ID (clock hours, numbers with a comma inside like <code>08,000</code>). Numbers in a list keep theirs: <code>02139, 02140</code>.</li>
+</ul></li>
+<li>Lowercase the text.</li>
+<li>Remove phrases between matching brackets (<code>[ ]</code>, <code>&lt; &gt;</code>).</li>
+<li>Remove phrases between matching parentheses.</li>
+<li>Remove the fillers hmm, mm, mhm, mmm, uh, um.</li>
+<li>Remove whitespace before an apostrophe.</li>
+<li><strong>Changed</strong>: expand contracted and informal forms. <code>kinda</code>, <code>sorta</code>, <code>dunno</code> and <code>cause</code> are added. Whisper reads every <code>'s</code> as “is”. Here, <code>'s</code> is “is” after personal pronouns and wh-words (<code>he's</code> → <code>he is</code>). After indefinite pronouns the next word decides (<code>someone's here</code> → <code>someone is here</code>, but <code>someone's car</code> → <code>someones car</code>). Everywhere else it is possessive (<code>John's</code> → <code>johns</code>).</li>
+<li>Remove commas between digits.</li>
+<li>Remove periods not followed by numbers.</li>
+<li>Remove symbols and diacritics (Unicode categories M, S and P), except period, percent and currency symbols.</li>
+<li><strong>Changed</strong>: convert spelled-out numbers and currencies to Arabic numerals (<code>ten thousand dollars</code> → <code>$10000</code>), reading the numbers on each side of a comma separately (step 1). Leading zeros in IDs are kept (<code>account 0042</code>). <code>one thousand million</code> → <code>1000000000</code>, where Whisper gives <code>1000</code>. <code>1</code> becomes <code>one</code> only when it stands alone, as in current Whisper. A currency conversion that fails leaves only its own match unchanged, where Whisper puts the whole input string in its place.</li>
+<li>Convert British spellings to American ones.</li>
+<li>Remove any remaining symbols that aren’t part of a number.</li>
+<li>Replace successive whitespace characters with a single space.</li>
+<li><strong>New</strong>: join spoken phone numbers (<code>415 555 0192</code> → <code>4155550192</code>), write <code>p m</code> as <code>pm</code>, write times with am/pm as <code>3 30 pm</code>, and expand <code>ave</code>/<code>rd</code>/<code>blvd</code> to <code>avenue</code>/<code>road</code>/<code>boulevard</code>.</li>
+</ol>
+</section>
+<section id="modes-1" class="level3">
+<h3 class="anchored" data-anchor-id="modes-1">Modes</h3>
+<ul>
+<li><code>compat="whisper"</code>: skips every <strong>New</strong> and <strong>Changed</strong> rule, so the output matches OpenAI Whisper’s <a href="https://kurianbenoy.github.io/whisper_normalizer/english.html#englishtextnormalizer"><code>EnglishTextNormalizer</code></a> exactly. Use it when your WER must be comparable with published Whisper results.</li>
+<li><code>tts_mode=True</code>: prepares text to be read aloud instead of scored. Skips steps 1, 11 and 15, so spelled-out numbers stay as words. Digits, currencies, percentages, decimals and ordinals are spelled out. <code>&amp;</code>, <code>+</code>, <code>=</code> and <code>@</code> become words, a leading <code>-</code> becomes <code>minus</code>, phone numbers are read digit by digit, and decades are spoken (<code>1990s</code> → <code>nineteen nineties</code>). Requires <code>pip install whisper_normalizer[tts]</code> and can’t be combined with <code>compat</code>.</li>
+</ul>
+<p>See <a href="./whisper_differences.html">Differences from Whisper</a> for every case where the default output differs.</p>
+</section>
+</div>
+</section>
+</section>
+<section id="testing-englishtextnormalizer" class="level2">
+<h2 class="anchored" data-anchor-id="testing-englishtextnormalizer">Testing <a href="https://kurianbenoy.github.io/whisper_normalizer/english.html#englishtextnormalizer"><code>EnglishTextNormalizer</code></a></h2>
+<div id="3695ab2d" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>normalizer <span class="op">=</span> EnglishTextNormalizer()</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"I paid $20 million for 1,234 colour widgets."</span>) <span class="op">==</span> <span class="st">"i paid $20000000 for 1234 color widgets"</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>normalizer(<span class="st">"I'm a little teapot, short and stout. Tip me over and pour me out!"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co"># A decimal that starts with 1 keeps its point, and numbers keep their value.</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"1.5"</span>) <span class="op">==</span> <span class="st">"1.5"</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"2.5"</span>) <span class="op">==</span> <span class="st">"2.5"</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"he is 1"</span>) <span class="op">==</span> <span class="st">"he is one"</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"one thousand million"</span>) <span class="op">==</span> <span class="st">"1000000000"</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="co"># "'s" is "is" after pronouns and wh-words, and possessive elsewhere.</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"he's ready"</span>, <span class="st">"he is ready"</span>),</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"she's here"</span>, <span class="st">"she is here"</span>),</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"it's mine"</span>, <span class="st">"it is mine"</span>),</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"that's right"</span>, <span class="st">"that is right"</span>),</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"there's a problem"</span>, <span class="st">"there is a problem"</span>),</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"here's the thing"</span>, <span class="st">"here is the thing"</span>),</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"what's this"</span>, <span class="st">"what is this"</span>),</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"who's there"</span>, <span class="st">"who is there"</span>),</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"where's the station"</span>, <span class="st">"where is the station"</span>),</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"when's the party"</span>, <span class="st">"when is the party"</span>),</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"why's that"</span>, <span class="st">"why is that"</span>),</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"how's it going"</span>, <span class="st">"how is it going"</span>),</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Indefinite pronouns: a predicate makes "'s" = "is",</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="co"># while a following noun makes it possessive.</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's at the door"</span>, <span class="st">"someone is at the door"</span>),</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's going to the store"</span>, <span class="st">"someone is going to the store"</span>),</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's tired"</span>, <span class="st">"someone is tired"</span>),</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's tired of it"</span>, <span class="st">"someone is tired of it"</span>),</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's used to it"</span>, <span class="st">"someone is used to it"</span>),</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's married to him"</span>, <span class="st">"someone is married to him"</span>),</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's here"</span>, <span class="st">"someone is here"</span>),</span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's back"</span>, <span class="st">"someone is back"</span>),</span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's the best"</span>, <span class="st">"someone is the best"</span>),</span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's mine"</span>, <span class="st">"someone is mine"</span>),</span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's good at math"</span>, <span class="st">"someone is good at math"</span>),</span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's past the deadline"</span>, <span class="st">"someone is past the deadline"</span>),</span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's after you"</span>, <span class="st">"someone is after you"</span>),</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's happy to help"</span>, <span class="st">"someone is happy to help"</span>),</span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's pretty good"</span>, <span class="st">"someone is pretty good"</span>),</span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's only here"</span>, <span class="st">"someone is only here"</span>),</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's building a house"</span>, <span class="st">"someone is building a house"</span>),</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's meeting my friend"</span>, <span class="st">"someone is meeting my friend"</span>),</span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"somebody's calling"</span>, <span class="st">"somebody is calling"</span>),</span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"anyone's welcome"</span>, <span class="st">"anyone is welcome"</span>),</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"anybody's welcome"</span>, <span class="st">"anybody is welcome"</span>),</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"everyone's ready"</span>, <span class="st">"everyone is ready"</span>),</span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"everyone's a winner"</span>, <span class="st">"everyone is a winner"</span>),</span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"everybody's happy"</span>, <span class="st">"everybody is happy"</span>),</span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"nobody's here"</span>, <span class="st">"nobody is here"</span>),</span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"nobody's home"</span>, <span class="st">"nobody is home"</span>),</span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"nobody's my boss"</span>, <span class="st">"nobody is my boss"</span>),</span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"no one's home"</span>, <span class="st">"no one is home"</span>),</span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"something's off"</span>, <span class="st">"something is off"</span>),</span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"something's wrong with it"</span>, <span class="st">"something is wrong with it"</span>),</span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"anything's possible"</span>, <span class="st">"anything is possible"</span>),</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"everything's fine"</span>, <span class="st">"everything is fine"</span>),</span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"nothing's wrong"</span>, <span class="st">"nothing is wrong"</span>),</span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's car"</span>, <span class="st">"someones car"</span>),</span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's new car"</span>, <span class="st">"someones new car"</span>),</span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's red car"</span>, <span class="st">"someones red car"</span>),</span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's best friend"</span>, <span class="st">"someones best friend"</span>),</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's birthday"</span>, <span class="st">"someones birthday"</span>),</span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's only child"</span>, <span class="st">"someones only child"</span>),</span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's last chance"</span>, <span class="st">"someones last chance"</span>),</span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's next move"</span>, <span class="st">"someones next move"</span>),</span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's own car"</span>, <span class="st">"someones own car"</span>),</span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's other car"</span>, <span class="st">"someones other car"</span>),</span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's back door"</span>, <span class="st">"someones back door"</span>),</span>
+<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's home address"</span>, <span class="st">"someones home address"</span>),</span>
+<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's past mistakes"</span>, <span class="st">"someones past mistakes"</span>),</span>
+<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's after party"</span>, <span class="st">"someones after party"</span>),</span>
+<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's down payment"</span>, <span class="st">"someones down payment"</span>),</span>
+<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's off day"</span>, <span class="st">"someones off day"</span>),</span>
+<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's building"</span>, <span class="st">"someones building"</span>),</span>
+<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's meeting is at noon"</span>, <span class="st">"someones meeting is at noon"</span>),</span>
+<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's wedding"</span>, <span class="st">"someones wedding"</span>),</span>
+<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's morning"</span>, <span class="st">"someones morning"</span>),</span>
+<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's clothing"</span>, <span class="st">"someones clothing"</span>),</span>
+<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's bed"</span>, <span class="st">"someones bed"</span>),</span>
+<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's loved ones"</span>, <span class="st">"someones loved ones"</span>),</span>
+<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's used car"</span>, <span class="st">"someones used car"</span>),</span>
+<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"someone's married life"</span>, <span class="st">"someones married life"</span>),</span>
+<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"everyone's favorite movie"</span>, <span class="st">"everyones favorite movie"</span>),</span>
+<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"everyone's happy place"</span>, <span class="st">"everyones happy place"</span>),</span>
+<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"nobody's fault"</span>, <span class="st">"nobodys fault"</span>),</span>
+<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"John's car"</span>, <span class="st">"johns car"</span>),</span>
+<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the dog's bone"</span>, <span class="st">"the dogs bone"</span>),</span>
+<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Wittgenstein's quote"</span>, <span class="st">"wittgensteins quote"</span>),</span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 1990's"</span>, <span class="st">"the 1990s"</span>),</span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> normalizer(text) <span class="op">==</span> expected, (text, normalizer(text), expected)</span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a><span class="co"># Curly apostrophes normalize like straight ones.</span></span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"it’s John’s car"</span>) <span class="op">==</span> <span class="st">"it is johns car"</span></span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> normalizer(<span class="st">"don’t stop"</span>) <span class="op">==</span> <span class="st">"do not stop"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<section id="upstream-whisper-parity-tests" class="level3">
+<h3 class="anchored" data-anchor-id="upstream-whisper-parity-tests">Upstream Whisper parity tests</h3>
+<p>These are the cases from <a href="https://github.com/openai/whisper/blob/main/tests/test_normalizer.py"><code>tests/test_normalizer.py</code></a> in <code>openai/whisper</code>, so we notice whenever <code>compat="whisper"</code> drifts from upstream. The default differs on one of them, <code>10mm</code>.</p>
+<div id="e532a0a1" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Mirrors test_number_normalizer() (parametrized over both normalizers upstream).</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> std <span class="kw">in</span> (EnglishNumberNormalizer(compat<span class="op">=</span><span class="st">"whisper"</span>), EnglishTextNormalizer(compat<span class="op">=</span><span class="st">"whisper"</span>)):</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two"</span>) <span class="op">==</span> <span class="st">"2"</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"thirty one"</span>) <span class="op">==</span> <span class="st">"31"</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"five twenty four"</span>) <span class="op">==</span> <span class="st">"524"</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"nineteen ninety nine"</span>) <span class="op">==</span> <span class="st">"1999"</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"twenty nineteen"</span>) <span class="op">==</span> <span class="st">"2019"</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two point five million"</span>) <span class="op">==</span> <span class="st">"2500000"</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"four point two billions"</span>) <span class="op">==</span> <span class="st">"4200000000s"</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"200 thousand"</span>) <span class="op">==</span> <span class="st">"200000"</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"200 thousand dollars"</span>) <span class="op">==</span> <span class="st">"$200000"</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"$20 million"</span>) <span class="op">==</span> <span class="st">"$20000000"</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"€52.4 million"</span>) <span class="op">==</span> <span class="st">"€52400000"</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"£77 thousands"</span>) <span class="op">==</span> <span class="st">"£77000s"</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two double o eight"</span>) <span class="op">==</span> <span class="st">"2008"</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"three thousand twenty nine"</span>) <span class="op">==</span> <span class="st">"3029"</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"forty three thousand two hundred sixty"</span>) <span class="op">==</span> <span class="st">"43260"</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"forty three thousand two hundred and sixty"</span>) <span class="op">==</span> <span class="st">"43260"</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"nineteen fifties"</span>) <span class="op">==</span> <span class="st">"1950s"</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"thirty first"</span>) <span class="op">==</span> <span class="st">"31st"</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"thirty three thousand and three hundred and thirty third"</span>) <span class="op">==</span> <span class="st">"33333rd"</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"three billion"</span>) <span class="op">==</span> <span class="st">"3000000000"</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"millions"</span>) <span class="op">==</span> <span class="st">"1000000s"</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"july third twenty twenty"</span>) <span class="op">==</span> <span class="st">"july 3rd 2020"</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"august twenty sixth twenty twenty one"</span>) <span class="op">==</span> <span class="st">"august 26th 2021"</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"3 14"</span>) <span class="op">==</span> <span class="st">"3 14"</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"3.14"</span>) <span class="op">==</span> <span class="st">"3.14"</span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"3 point 2"</span>) <span class="op">==</span> <span class="st">"3.2"</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"3 point 14"</span>) <span class="op">==</span> <span class="st">"3.14"</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"3 point 1"</span>) <span class="op">==</span> <span class="st">"3.1"</span></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"fourteen point 4"</span>) <span class="op">==</span> <span class="st">"14.4"</span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"one point five"</span>) <span class="op">==</span> <span class="st">"1.5"</span></span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two point two five dollars"</span>) <span class="op">==</span> <span class="st">"$2.25"</span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two hundred million dollars"</span>) <span class="op">==</span> <span class="st">"$200000000"</span></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"$20.1 million"</span>) <span class="op">==</span> <span class="st">"$20100000"</span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"ninety percent"</span>) <span class="op">==</span> <span class="st">"90%"</span></span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"seventy six per cent"</span>) <span class="op">==</span> <span class="st">"76%"</span></span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"one percent"</span>) <span class="op">==</span> <span class="st">"1%"</span></span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"double oh seven"</span>) <span class="op">==</span> <span class="st">"007"</span></span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"double zero seven"</span>) <span class="op">==</span> <span class="st">"007"</span></span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"nine one one"</span>) <span class="op">==</span> <span class="st">"911"</span></span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"nine double one"</span>) <span class="op">==</span> <span class="st">"911"</span></span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"one triple oh one"</span>) <span class="op">==</span> <span class="st">"10001"</span></span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two thousandth"</span>) <span class="op">==</span> <span class="st">"2000th"</span></span>
+<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"thirty two thousandth"</span>) <span class="op">==</span> <span class="st">"32000th"</span></span>
+<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"minus 500"</span>) <span class="op">==</span> <span class="st">"-500"</span></span>
+<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"positive twenty thousand"</span>) <span class="op">==</span> <span class="st">"+20000"</span></span>
+<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"minus one"</span>) <span class="op">==</span> <span class="st">"-1"</span></span>
+<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"two dollars and seventy cents"</span>) <span class="op">==</span> <span class="st">"$2.70"</span></span>
+<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"3 cents"</span>) <span class="op">==</span> <span class="st">"¢3"</span></span>
+<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"$0.36"</span>) <span class="op">==</span> <span class="st">"¢36"</span></span>
+<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"three euros and sixty five cents"</span>) <span class="op">==</span> <span class="st">"€3.65"</span></span>
+<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"one dollar and one cent"</span>) <span class="op">==</span> <span class="st">"$1.01"</span></span>
+<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"three and a half million"</span>) <span class="op">==</span> <span class="st">"3500000"</span></span>
+<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"forty eight and a half dollars"</span>) <span class="op">==</span> <span class="st">"$48.5"</span></span>
+<span id="cb7-68"><a href="#cb7-68" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"b747"</span>) <span class="op">==</span> <span class="st">"b 747"</span></span>
+<span id="cb7-69"><a href="#cb7-69" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"10 th"</span>) <span class="op">==</span> <span class="st">"10th"</span></span>
+<span id="cb7-70"><a href="#cb7-70" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"10th"</span>) <span class="op">==</span> <span class="st">"10th"</span></span>
+<span id="cb7-71"><a href="#cb7-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-72"><a href="#cb7-72" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"one"</span>) <span class="op">==</span> <span class="st">"one"</span></span>
+<span id="cb7-73"><a href="#cb7-73" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> std(<span class="st">"ones"</span>) <span class="op">==</span> <span class="st">"ones"</span></span>
+<span id="cb7-74"><a href="#cb7-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-75"><a href="#cb7-75" aria-hidden="true" tabindex="-1"></a><span class="co"># Mirrors test_spelling_normalizer().</span></span>
+<span id="cb7-76"><a href="#cb7-76" aria-hidden="true" tabindex="-1"></a>std <span class="op">=</span> EnglishSpellingNormalizer()</span>
+<span id="cb7-77"><a href="#cb7-77" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"mobilisation"</span>) <span class="op">==</span> <span class="st">"mobilization"</span></span>
+<span id="cb7-78"><a href="#cb7-78" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"cancelation"</span>) <span class="op">==</span> <span class="st">"cancellation"</span></span>
+<span id="cb7-79"><a href="#cb7-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-80"><a href="#cb7-80" aria-hidden="true" tabindex="-1"></a><span class="co"># Mirrors test_text_normalizer().</span></span>
+<span id="cb7-81"><a href="#cb7-81" aria-hidden="true" tabindex="-1"></a>std <span class="op">=</span> EnglishTextNormalizer(compat<span class="op">=</span><span class="st">"whisper"</span>)</span>
+<span id="cb7-82"><a href="#cb7-82" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"Let's"</span>) <span class="op">==</span> <span class="st">"let us"</span></span>
+<span id="cb7-83"><a href="#cb7-83" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"he's like"</span>) <span class="op">==</span> <span class="st">"he is like"</span></span>
+<span id="cb7-84"><a href="#cb7-84" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"she's been like"</span>) <span class="op">==</span> <span class="st">"she has been like"</span></span>
+<span id="cb7-85"><a href="#cb7-85" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"10km"</span>) <span class="op">==</span> <span class="st">"10 km"</span></span>
+<span id="cb7-86"><a href="#cb7-86" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"10mm"</span>) <span class="op">==</span> <span class="st">"10 mm"</span></span>
+<span id="cb7-87"><a href="#cb7-87" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> std(<span class="st">"RC232"</span>) <span class="op">==</span> <span class="st">"rc 232"</span></span>
+<span id="cb7-88"><a href="#cb7-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-89"><a href="#cb7-89" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> (</span>
+<span id="cb7-90"><a href="#cb7-90" aria-hidden="true" tabindex="-1"></a>    std(<span class="st">"Mr. Park visited Assoc. Prof. Kim Jr."</span>)</span>
+<span id="cb7-91"><a href="#cb7-91" aria-hidden="true" tabindex="-1"></a>    <span class="op">==</span> <span class="st">"mister park visited associate professor kim junior"</span></span>
+<span id="cb7-92"><a href="#cb7-92" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+</section>
+<section id="where-this-package-intentionally-differs" class="level3">
+<h3 class="anchored" data-anchor-id="where-this-package-intentionally-differs">Where this package intentionally differs</h3>
+<p>Two Whisper number-normalizer bugs are fixed here, and they are not covered by the upstream tests above: <code>"one thousand million"</code> keeps its <code>million</code>, and a failed currency conversion returns the match instead of the whole string. The <code>tts_mode</code> cases further down are additions upstream does not have.</p>
+<p><a href="./whisper_differences.html">Differences from Whisper</a> lists every difference in the default output, and <code>compat="whisper"</code> turns them off.</p>
+<div id="95f3d66c" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Upstream returns "1000" here: the multiplier is dropped.</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> EnglishNumberNormalizer()(<span class="st">"one thousand million"</span>) <span class="op">==</span> <span class="st">"1000000000"</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"># A "1" inside another token (money, percent, decimals) is not rewritten.</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>text <span class="op">=</span> EnglishTextNormalizer()</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> text(<span class="st">"I paid $1"</span>) <span class="op">==</span> <span class="st">"i paid $1"</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> text(<span class="st">"1%"</span>) <span class="op">==</span> <span class="st">"1%"</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> text(<span class="st">"3.1"</span>) <span class="op">==</span> <span class="st">"3.1"</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> text(<span class="st">"he is 1"</span>) <span class="op">==</span> <span class="st">"he is one"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="2ad31ee2" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>article_text <span class="op">=</span> <span class="st">"""Language is like a map that we use to navigate the world, but it’s also like a prison that keeps us from seeing what’s beyond the walls.</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="st">But what if there was a way to break out of this prison, to expand our map, to explore new worlds with new words? This is the possibility and the challenge offered by instruction tuned language models like GPT 4, a cutting-edge technology that uses artificial neural networks to generate natural language texts based on user inputs.</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="st">GPT 4 can write anything from essays to novels to poems to tweets to code to recipes to jokes to lyrics to whatever you want. It can even write things that don’t exist yet, things that no human has ever thought of or said before.</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="st">As Wittgenstein’s quote suggests, language is a source of limitation and liberation. GPT 4 pushes this idea to the extreme by giving us access to unlimited language.</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="st">This could be the most significant new technology in modern history because it has the potential to change many domains and industries. From education to entertainment, from journalism to justice, from science to art, these models could enable new forms of learning, storytelling, reporting, reasoning, discovery, and creation.</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="st">They could also create new ethical, social, and cultural challenges that require careful reflection and regulation. How we use this technology will depend on how we recognize its implications for ourselves and others.</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="st">This technology is a form of “Artificial Intelligence”. The word “intelligence” derives from inter- (“between”) and legere (“to choose, pick out, read”). To be intelligent, then, is to be able to choose between things, to pick out what matters, to read what is written. Intelligence is not just a quantity or a quality; it is an activity, a process, a practice. It is something that we do with our minds and our words.</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="st">But when we let GPT 4 do this for us, are we not abdicating our intelligence? Are we not letting go of our ability to choose, to pick out, to read? Are we not becoming passive consumers of language instead of active producers?</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="st">"""</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>normalizer(article_text)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<pre><code>'language is like a map that we use to navigate the world but it is also like a prison that keeps us from seeing what is beyond the walls but what if there was a way to break out of this prison to expand our map to explore new worlds with new words this is the possibility and the challenge offered by instruction tuned language models like gpt 4 a cutting edge technology that uses artificial neural networks to generate natural language texts based on user inputs gpt 4 can write anything from essays to novels to poems to tweets to code to recipes to jokes to lyrics to whatever you want it can even write things that do not exist yet things that no human has ever thought of or said before as wittgensteins quote suggests language is a source of limitation and liberation gpt 4 pushes this idea to the extreme by giving us access to unlimited language this could be the most significant new technology in modern history because it has the potential to change many domains and industries from education to entertainment from journalism to justice from science to art these models could enable new forms of learning storytelling reporting reasoning discovery and creation they could also create new ethical social and cultural challenges that require careful reflection and regulation how we use this technology will depend on how we recognize its implications for ourselves and others this technology is a form of artificial intelligence the word intelligence derives from inter and legere to be intelligent then is to be able to choose between things to pick out what matters to read what is written intelligence is not just a quantity or a quality it is an activity a process a practice it is something that we do with our minds and our words but when we let gpt 4 do this for us are we not abdicating our intelligence are we not letting go of our ability to choose to pick out to read are we not becoming passive consumers of language instead of active producers'</code></pre>
+</div>
+</div>
+</section>
+<section id="tts_mode-for-english" class="level3">
+<h3 class="anchored" data-anchor-id="tts_mode-for-english"><code>tts_mode</code> for English</h3>
+<p>With <code>tts_mode=True</code> the text is prepared for speech: written numbers stay words (the usual words-to-digits step is skipped), digits, currencies and percentages are spelled out, and a few symbols are spoken. Default behaviour is unchanged.</p>
+<div id="4732bcb1" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode spells digits as words.</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>tts <span class="op">=</span> EnglishTextNormalizer(tts_mode<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> tts(<span class="st">"I have 3 apples and 42 pears"</span>) <span class="op">==</span> <span class="st">"i have three apples and forty two pears"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="db25832b" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Written numbers stay words in tts_mode: the usual words-to-digits step is skipped.</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> tts(<span class="st">"I was born in nineteen eighty four"</span>) <span class="op">==</span> <span class="st">"i was born in nineteen eighty four"</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> tts(<span class="st">"a hundred apples"</span>) <span class="op">==</span> <span class="st">"a hundred apples"</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Default behaviour is unchanged: tts_mode is off, and words still become digits.</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>default <span class="op">=</span> EnglishTextNormalizer()</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default.tts_mode <span class="kw">is</span> <span class="va">False</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"I was born in nineteen eighty four"</span>) <span class="op">==</span> <span class="st">"i was born in 1984"</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"a hundred apples"</span>) <span class="op">==</span> <span class="st">"a 100 apples"</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"I have three apples and 42 pears"</span>) <span class="op">==</span> <span class="st">"i have 3 apples and 42 pears"</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Apostrophe handling is shared with default mode.</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> tts(<span class="st">"It’s John’s car"</span>) <span class="op">==</span> <span class="st">"it is johns car"</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> tts(<span class="st">"Everyone's here"</span>) <span class="op">==</span> <span class="st">"everyone is here"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="0de1b95f" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode: a currency symbol is spoken as the amount followed by the unit (singular for one).</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"It costs $20"</span>, <span class="st">"it costs twenty dollars"</span>),</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"just $1"</span>, <span class="st">"just one dollar"</span>),</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"$1,200 total"</span>, <span class="st">"one thousand two hundred dollars total"</span>),</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"€5.50 each"</span>, <span class="st">"five euros fifty cents each"</span>),</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"£2.01"</span>, <span class="st">"two pounds one penny"</span>),</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"£3"</span>, <span class="st">"three pounds"</span>),</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"only 5¢"</span>, <span class="st">"only five cents"</span>),</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> tts(text) <span class="op">==</span> expected, (text, tts(text), expected)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="5c1d8e42" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode: a scale word after a currency amount comes before the unit, and its decimals are not cents.</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"It raised $2.5 billion."</span>, <span class="st">"it raised two point five billion dollars"</span>),</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"The deal is worth $5 million"</span>, <span class="st">"the deal is worth five million dollars"</span>),</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"$1 million"</span>, <span class="st">"one million dollars"</span>),</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"€4.5 million"</span>, <span class="st">"four point five million euros"</span>),</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"£10 billion"</span>, <span class="st">"ten billion pounds"</span>),</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"$3 thousand"</span>, <span class="st">"three thousand dollars"</span>),</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"$1.2 trillion"</span>, <span class="st">"one point two trillion dollars"</span>),</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"$5 million dollars"</span>, <span class="st">"five million dollars"</span>),</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"£2 billion pounds"</span>, <span class="st">"two billion pounds"</span>),</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> tts(text) <span class="op">==</span> expected, (text, tts(text), expected)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="4b7daaf2" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode: percentages and decimals are spoken (decimals digit by digit), and a few symbols become words.</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"50</span><span class="sc">% o</span><span class="st">ff"</span>, <span class="st">"fifty percent off"</span>),</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"3.5</span><span class="sc">% g</span><span class="st">rowth"</span>, <span class="st">"three point five percent growth"</span>),</span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"pi is 3.14"</span>, <span class="st">"pi is three point one four"</span>),</span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"exactly 3.50"</span>, <span class="st">"exactly three point five zero"</span>),</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"salt &amp; pepper"</span>, <span class="st">"salt and pepper"</span>),</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"2 + 2 = 4"</span>, <span class="st">"two plus two equals four"</span>),</span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"meet me @ noon"</span>, <span class="st">"meet me at noon"</span>),</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> tts(text) <span class="op">==</span> expected, (text, tts(text), expected)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="b2a77ec9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2026-12-20T12:45:10.696137+00:00&quot;,&quot;shell.execute_reply&quot;:&quot;2026-12-20T12:45:10.705395+00:00&quot;,&quot;total&quot;:0.009260581000006596}}" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Without the optional num2words package, tts_mode fails loudly with install instructions; default mode is unaffected.</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>_saved <span class="op">=</span> sys.modules.get(<span class="st">"num2words"</span>)</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>sys.modules[<span class="st">"num2words"</span>] <span class="op">=</span> <span class="va">None</span>  <span class="co"># makes `import num2words` raise ImportError</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span>:</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>        EnglishTextNormalizer(tts_mode<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>        <span class="cf">raise</span> <span class="pp">AssertionError</span>(<span class="st">"expected ImportError"</span>)</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">except</span> <span class="pp">ImportError</span> <span class="im">as</span> e:</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">assert</span> <span class="st">"whisper_normalizer[tts]"</span> <span class="kw">in</span> <span class="bu">str</span>(e)</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> EnglishTextNormalizer()(<span class="st">"I have three apples"</span>) <span class="op">==</span> <span class="st">"i have 3 apples"</span></span>
+<span id="cb16-13"><a href="#cb16-13" aria-hidden="true" tabindex="-1"></a><span class="cf">finally</span>:</span>
+<span id="cb16-14"><a href="#cb16-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> _saved <span class="kw">is</span> <span class="va">None</span>:</span>
+<span id="cb16-15"><a href="#cb16-15" aria-hidden="true" tabindex="-1"></a>        sys.modules.pop(<span class="st">"num2words"</span>, <span class="va">None</span>)</span>
+<span id="cb16-16"><a href="#cb16-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb16-17"><a href="#cb16-17" aria-hidden="true" tabindex="-1"></a>        sys.modules[<span class="st">"num2words"</span>] <span class="op">=</span> _saved</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="ac2feb22" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode: a price under one unit is just its minor unit; ordinals are spoken as ordinals.</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"It costs $0.05"</span>, <span class="st">"it costs five cents"</span>),</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"£0.01"</span>, <span class="st">"one penny"</span>),</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"$0"</span>, <span class="st">"zero dollars"</span>),</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 1st and 2nd place"</span>, <span class="st">"the first and second place"</span>),</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"on the 21st, 3rd and 11th"</span>, <span class="st">"on the twenty first third and eleventh"</span>),</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 100th day"</span>, <span class="st">"the one hundredth day"</span>),</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> tts(text) <span class="op">==</span> expected, (text, tts(text), expected)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode: signs, phone numbers and decades are spoken as words, not digits.</span></span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"-5 degrees"</span>, <span class="st">"minus five degrees"</span>),</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"call 555-1234"</span>, <span class="st">"call five five five one two three four"</span>),</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"call 555-123-4567"</span>, <span class="st">"call five five five one two three four five six seven"</span>),</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 1990s"</span>, <span class="st">"the nineteen nineties"</span>),</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 2010s"</span>, <span class="st">"the twenty tens"</span>),</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 2000s"</span>, <span class="st">"the two thousands"</span>),</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> tts(text) <span class="op">==</span> expected, (text, tts(text), expected)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d3" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>default <span class="op">=</span> EnglishTextNormalizer()</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>whisper <span class="op">=</span> EnglishTextNormalizer(compat<span class="op">=</span><span class="st">"whisper"</span>)</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Leading zeros are kept, so a transcript that drops one is an error.</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> whisper(<span class="st">"account 0042"</span>) <span class="op">==</span> <span class="st">"account 42"</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"account 0042"</span>) <span class="op">==</span> <span class="st">"account 0042"</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"account zero zero four two"</span>) <span class="op">==</span> <span class="st">"account 0042"</span></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"zip code 02139"</span>) <span class="op">==</span> <span class="st">"zip code 02139"</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"James Bond 007"</span>) <span class="op">==</span> <span class="st">"james bond 007"</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> EnglishNumberNormalizer()(<span class="st">"0042"</span>) <span class="op">==</span> <span class="st">"0042"</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Clock-time hours and decimals are not IDs.</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"08:00"</span>) <span class="op">==</span> default(<span class="st">"8:00"</span>) <span class="op">==</span> <span class="st">"8"</span></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"0.5"</span>) <span class="op">==</span> <span class="st">"0.5"</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a><span class="co"># IDs in a list keep their zeros; a comma inside one number is only grouping.</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"zip codes 02139, 02140"</span>) <span class="op">==</span> <span class="st">"zip codes 02139 02140"</span></span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"08, 09"</span>) <span class="op">==</span> <span class="st">"08 09"</span></span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"08,000"</span>) <span class="op">==</span> <span class="st">"8000"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d4" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A lone "o" is zero only next to a number.</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> whisper(<span class="st">"S-I-O-B-H-A-N"</span>) <span class="op">==</span> <span class="st">"s i 0 b h a n"</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"S-I-O-B-H-A-N"</span>) <span class="op">==</span> <span class="st">"s i o b h a n"</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"O'Connor"</span>) <span class="op">==</span> <span class="st">"o connor"</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"the letter O"</span>) <span class="op">==</span> <span class="st">"the letter o"</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"double o seven"</span>) <span class="op">==</span> <span class="st">"007"</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"oh five"</span>) <span class="op">==</span> <span class="st">"05"</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> EnglishNumberNormalizer()(<span class="st">"two double o eight"</span>) <span class="op">==</span> <span class="st">"2008"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d5" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Written phone numbers and digits written apart are joined, like spoken digits.</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> [<span class="st">"four oh five"</span>, <span class="st">"405"</span>, <span class="st">"4 0 5"</span>, <span class="st">"4 O 5"</span>, <span class="st">"4, oh, 5"</span>]:</span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> default(s) <span class="op">==</span> <span class="st">"405"</span>, s</span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> [</span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"415-555-0192"</span>,</span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">"415.555.0192"</span>,</span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">"four one five five five five zero one nine two"</span>,</span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">"four one five, five five five, zero one nine two"</span>,</span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> default(s) <span class="op">==</span> <span class="st">"4155550192"</span>, s</span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"(714) 555-6789"</span>) <span class="op">==</span> <span class="st">"7145556789"</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a><span class="co"># Ranges and grouped numbers are left alone.</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"2-3"</span>) <span class="op">==</span> whisper(<span class="st">"2-3"</span>) <span class="op">==</span> <span class="st">"2 3"</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"1,000"</span>) <span class="op">==</span> <span class="st">"1000"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d6" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb21"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co"># A comma between numbers keeps them apart.</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> whisper(<span class="st">"fifteen, nineteen forty"</span>) <span class="op">==</span> <span class="st">"151940"</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"fifteen, nineteen forty"</span>) <span class="op">==</span> <span class="st">"15 1940"</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"one, two, and three"</span>) <span class="op">==</span> default(<span class="st">"1, 2, and 3"</span>) <span class="op">==</span> <span class="st">"one 2 and 3"</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"ten, twenty, and thirty"</span>) <span class="op">==</span> default(<span class="st">"10, 20, and 30"</span>) <span class="op">==</span> <span class="st">"10 20 and 30"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d7" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Street abbreviations after a street name; titles before a name stay titles.</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"123 Main St"</span>) <span class="op">==</span> default(<span class="st">"123 Main Street"</span>) <span class="op">==</span> <span class="st">"123 main street"</span></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"123 Oak Dr"</span>) <span class="op">==</span> default(<span class="st">"123 Oak Drive"</span>) <span class="op">==</span> <span class="st">"123 oak drive"</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"I live on Oak Dr."</span>) <span class="op">==</span> <span class="st">"i live on oak drive"</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"St. Peter's"</span>) <span class="op">==</span> <span class="st">"saint peters"</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"Dr. Martinez"</span>) <span class="op">==</span> <span class="st">"doctor martinez"</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"Thanks Dr. smith"</span>) <span class="op">==</span> <span class="st">"thanks doctor smith"</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"5th Ave"</span>) <span class="op">==</span> default(<span class="st">"5th Avenue"</span>) <span class="op">==</span> <span class="st">"5th avenue"</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"Elm Rd"</span>) <span class="op">==</span> <span class="st">"elm road"</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"Sunset Blvd"</span>) <span class="op">==</span> <span class="st">"sunset boulevard"</span></span>
+<span id="cb22-11"><a href="#cb22-11" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"3rd street"</span>) <span class="op">==</span> <span class="st">"3rd street"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d8" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb23"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="co"># "mm" after a number is a unit; elsewhere it is still a filler.</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> whisper(<span class="st">"5 mm"</span>) <span class="op">==</span> <span class="st">"5"</span></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"5 mm"</span>) <span class="op">==</span> default(<span class="st">"five mm"</span>) <span class="op">==</span> default(<span class="st">"5 millimeters"</span>) <span class="op">==</span> <span class="st">"5 millimeters"</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"mm, okay"</span>) <span class="op">==</span> <span class="st">"okay"</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Clock times read the same written and spoken.</span></span>
+<span id="cb23-7"><a href="#cb23-7" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> [<span class="st">"3:30 PM"</span>, <span class="st">"3:30pm"</span>, <span class="st">"3:30 p.m."</span>, <span class="st">"3.30 pm"</span>, <span class="st">"330 pm"</span>, <span class="st">"03:30 PM"</span>, <span class="st">"three thirty PM"</span>, <span class="st">"three thirty p.m."</span>]:</span>
+<span id="cb23-8"><a href="#cb23-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> default(s) <span class="op">==</span> <span class="st">"3 30 pm"</span>, (s, default(s))</span>
+<span id="cb23-9"><a href="#cb23-9" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> s <span class="kw">in</span> [<span class="st">"3:05 am"</span>, <span class="st">"three oh five a.m."</span>]:</span>
+<span id="cb23-10"><a href="#cb23-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> default(s) <span class="op">==</span> <span class="st">"3 05 am"</span>, (s, default(s))</span>
+<span id="cb23-11"><a href="#cb23-11" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"1:00 p.m."</span>) <span class="op">==</span> default(<span class="st">"one PM"</span>) <span class="op">==</span> <span class="st">"one pm"</span></span>
+<span id="cb23-12"><a href="#cb23-12" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"8:00 am"</span>) <span class="op">==</span> default(<span class="st">"eight am"</span>) <span class="op">==</span> <span class="st">"8 am"</span></span>
+<span id="cb23-13"><a href="#cb23-13" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"from 11:15 AM to 1:45 PM"</span>) <span class="op">==</span> default(<span class="st">"from eleven fifteen AM to one forty five PM"</span>) <span class="op">==</span> <span class="st">"from 11 15 am to 1 45 pm"</span></span>
+<span id="cb23-14"><a href="#cb23-14" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"agent 007 pm"</span>) <span class="op">==</span> <span class="st">"agent 007 pm"</span></span>
+<span id="cb23-15"><a href="#cb23-15" aria-hidden="true" tabindex="-1"></a><span class="co"># Without am/pm, "three thirty" may also be the number 330.</span></span>
+<span id="cb23-16"><a href="#cb23-16" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> default(<span class="st">"3:30"</span>) <span class="op">==</span> default(<span class="st">"three thirty"</span>) <span class="op">==</span> <span class="st">"330"</span></span>
+<span id="cb23-17"><a href="#cb23-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-18"><a href="#cb23-18" aria-hidden="true" tabindex="-1"></a><span class="co"># tts_mode keeps its own number, phone and clock handling.</span></span>
+<span id="cb23-19"><a href="#cb23-19" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> EnglishTextNormalizer(tts_mode<span class="op">=</span><span class="va">True</span>)(<span class="st">"call 555-1234"</span>) <span class="op">==</span> <span class="st">"call five five five one two three four"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="e7a1c0d9" class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Edge cases of the rules above.</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> text, expected <span class="kw">in</span> [</span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"5mm"</span>, <span class="st">"5 millimeters"</span>),</span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"two million mm"</span>, <span class="st">"2000000 millimeters"</span>),</span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"10 o’clock"</span>, <span class="st">"10 o clock"</span>),</span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"room 5 O'Brien"</span>, <span class="st">"room 5 o brien"</span>),</span>
+<span id="cb24-7"><a href="#cb24-7" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"two billion, three billion"</span>, <span class="st">"2000000000 3000000000"</span>),</span>
+<span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"007%"</span>, <span class="st">"007%"</span>),</span>
+<span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Street or title?</span></span>
+<span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"123 Main St Boston"</span>, <span class="st">"123 main street boston"</span>),</span>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"123 Main St. Boston"</span>, <span class="st">"123 main street boston"</span>),</span>
+<span id="cb24-12"><a href="#cb24-12" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Main St is closed"</span>, <span class="st">"main street is closed"</span>),</span>
+<span id="cb24-13"><a href="#cb24-13" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"123 main st"</span>, <span class="st">"123 main street"</span>),</span>
+<span id="cb24-14"><a href="#cb24-14" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"on 5th St near the park"</span>, <span class="st">"on 5th street near the park"</span>),</span>
+<span id="cb24-15"><a href="#cb24-15" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"3 Dr. visits"</span>, <span class="st">"3 doctor visits"</span>),</span>
+<span id="cb24-16"><a href="#cb24-16" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"2 people saw Dr. Smith"</span>, <span class="st">"2 people saw doctor smith"</span>),</span>
+<span id="cb24-17"><a href="#cb24-17" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"at 3 see dr smith"</span>, <span class="st">"at 3 see doctor smith"</span>),</span>
+<span id="cb24-18"><a href="#cb24-18" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"in 2020 St. Louis won"</span>, <span class="st">"in 2020 saint louis won"</span>),</span>
+<span id="cb24-19"><a href="#cb24-19" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"the 5th st louis game"</span>, <span class="st">"the 5th saint louis game"</span>),</span>
+<span id="cb24-20"><a href="#cb24-20" aria-hidden="true" tabindex="-1"></a>    <span class="co"># A lowercase "st" that ends a phrase is a street; "dr" may still be a doctor.</span></span>
+<span id="cb24-21"><a href="#cb24-21" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"main st"</span>, <span class="st">"main street"</span>),</span>
+<span id="cb24-22"><a href="#cb24-22" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"he lives on main st."</span>, <span class="st">"he lives on main street"</span>),</span>
+<span id="cb24-23"><a href="#cb24-23" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"on main st, near the park"</span>, <span class="st">"on main street near the park"</span>),</span>
+<span id="cb24-24"><a href="#cb24-24" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"peter st john"</span>, <span class="st">"peter saint john"</span>),</span>
+<span id="cb24-25"><a href="#cb24-25" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"rue st-denis"</span>, <span class="st">"rue saint denis"</span>),</span>
+<span id="cb24-26"><a href="#cb24-26" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"visit the dr"</span>, <span class="st">"visit the doctor"</span>),</span>
+<span id="cb24-27"><a href="#cb24-27" aria-hidden="true" tabindex="-1"></a>]:</span>
+<span id="cb24-28"><a href="#cb24-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> default(text) <span class="op">==</span> expected, (text, default(text), expected)</span>
+<span id="cb24-29"><a href="#cb24-29" aria-hidden="true" tabindex="-1"></a><span class="cf">assert</span> EnglishNumberNormalizer()(<span class="st">"-0042"</span>) <span class="op">==</span> <span class="st">"-0042"</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/kurianbenoy\.github\.io\/whisper_normalizer");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+<footer class="footer"><div class="nav-footer"><div class="nav-footer-center"><div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/kurianbenoy/whisper_normalizer/issues/new" class="toc-action"><i class="bi bi-github"></i>Report an issue</a></li></ul></div></div></div></footer></body></html>
