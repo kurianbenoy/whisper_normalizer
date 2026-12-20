@@ -87,6 +87,8 @@ _HOUSE_OR_ORDINAL = re.compile(
 _NAME_AFTER = re.compile(r"\s*[A-Z]")
 _WORD_AFTER = re.compile(r"\s*\w")
 _CONTEXT = 100  # characters looked at before a token, so long texts stay linear
+_WORD_BEFORE = re.compile(r"(?<![\w'])[^\W\d_][\w']*\s+$")
+_PHRASE_END = re.compile(r"\s*(?:[,.;:!?]|\Z)")
 _STREET = {"st": "street", "dr": "drive"}
 _STREET_SUFFIXES = {"ave": "avenue", "rd": "road", "blvd": "boulevard"}
 _STREET_SUFFIX = re.compile(r"\b(ave|rd|blvd)\b")
@@ -133,6 +135,12 @@ def _street(match: Match) -> str:
         # "Main St is closed", but "Thanks Dr. smith"
         street = token.lower() == "st"
     else:
+    elif (
+        token.lower() == "st"
+        and _WORD_BEFORE.search(before)
+        and _PHRASE_END.match(text, match.end())
+    ):
+        street = True  # "on main st": "saint" needs a name after it
         # Only when nothing follows: "3 saw dr smith" and "5th st louis" are titles.
         street = bool(_HOUSE_OR_ORDINAL.search(before)) and (
             token == "St" or not _WORD_AFTER.match(text, match.end())
