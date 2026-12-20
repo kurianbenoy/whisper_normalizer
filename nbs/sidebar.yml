@@ -7,5 +7,5 @@ website:
       - 02_english.ipynb
       - 03_international.ipynb
       - 04_indic_normalizer.ipynb
-      - 05_multilingual.ipynb
+      - 05_normalizer_api.ipynb
       - 07_whisper_differences.ipynb

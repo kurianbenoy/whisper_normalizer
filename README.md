@@ -22,7 +22,7 @@ pip install git+https://github.com/kurianbenoy/whisper_normalizer.git
 
 ## Quick start
 
-Use [`Normalizer`](https://kurianbenoy.github.io/whisper_normalizer/multilingual.html#normalizer) to select a language-aware normalizer:
+Use [`Normalizer`](https://kurianbenoy.github.io/whisper_normalizer/normalizer_api.html#normalizer) to select a language-aware normalizer:
 
 ```python
 from whisper_normalizer import Normalizer
@@ -86,7 +86,7 @@ The package covers 101 languages in three tiers. Dedicated and script-tier norma
 
 The other 82 languages use the generic tier: Unicode NFC, brackets and punctuation removed, case folded, combining marks kept. Digits become words only with `tts_mode=True`, which 33 of them support.
 
-`Normalizer(code)` exposes `.tier` and `.capabilities`, while [`supported_languages()`](https://kurianbenoy.github.io/whisper_normalizer/multilingual.html#supported_languages) returns the full list.
+`Normalizer(code)` exposes `.tier` and `.capabilities`, while [`supported_languages()`](https://kurianbenoy.github.io/whisper_normalizer/normalizer_api.html#supported_languages) returns the full list.
 
 ## Indic languages and combining marks
 
