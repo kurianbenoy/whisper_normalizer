@@ -1,4 +1,4 @@
-"""OpenAI's English text standardisation module
+"""OpenAI's English text standardisation module + more features have been added
 
 Docs: https://kurianbenoy.github.io/whisper_normalizer/english.html.md"""
 
@@ -8,7 +8,7 @@ Docs: https://kurianbenoy.github.io/whisper_normalizer/english.html.md"""
 __all__ = ['EnglishNumberNormalizer', 'EnglishSpellingNormalizer', 'EnglishTextNormalizer']
 
 # %% ../nbs/02_english.ipynb #cd79af68
-# This code is from OpenAI Whisper Repository: https://github.com/openai/whisper/tree/main/whisper/normalizers
+# This code was originally from OpenAI Whisper Repository: https://github.com/openai/whisper/tree/main/whisper/normalizers
 import json
 import re
 from fractions import Fraction
@@ -20,6 +20,7 @@ from more_itertools import windowed
 from .basic import remove_symbols_and_diacritics
 from .international import _num2words_module, _validate_tts_lang
 
+# %% ../nbs/02_english.ipynb #ec81eb8f
 # Rules Whisper does not have; `compat="whisper"` and `tts_mode` skip them.
 _SMALL_NUMBER_WORDS = (
     "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
@@ -102,7 +103,7 @@ _SPLIT_MERIDIEM = re.compile(r"(?:(?<=\d)|(?<=\bone)) ([ap]) m\b")
 _TIME_WITH_MERIDIEM = re.compile(r"(?<!\S)([1-9]|1[0-9]|2[0-3])\.?([0-5][0-9]) ([ap]m)\b")
 _SUFFIX = re.compile(r"(?<![0-9])([0-9]+)\s+(st|nd|rd|th|s)\b")
 
-
+# %% ../nbs/02_english.ipynb #3c955659
 def _join_digits(match: Match) -> str:
     digits = match.group(0).split()
     if not any(digit.isdigit() for digit in digits):
@@ -191,7 +192,7 @@ def _validate_compat(compat: Optional[str]) -> None:
     if compat not in (None, "whisper"):
         raise ValueError(f"compat must be None or 'whisper', got {compat!r}")
 
-
+# %% ../nbs/02_english.ipynb #3b83aa8f
 class EnglishNumberNormalizer:
     """
     Convert any spelled-out numbers into arabic numbers, while handling:
@@ -825,49 +826,48 @@ def _expand_indefinite_s(match: Match) -> str:
 
 
 class EnglishTextNormalizer:
-    """Applies all the rules for normalizing English text as mentioned in OpenAI whisper paper. As per the text normalization/standardization approach  Appendix Section C pp.21 the paper [Robust Speech Recognition via Large-Scale  Weak Supervision](https://cdn.openai.com/papers/whisper.pdf). The `EnglishTextNormalizer` does the following functionality:
+    """## What does this module do?
 
-    1. Remove any phrases between matching brackets ([, ]).
-    2. Remove any phrases between matching parentheses ((, )).
-    3. Remove any of the following words: hmm, mm, mhm, mmm, uh, um
-    4. Remove whitespace characters that comes before an apostrophe ’
-    5. Convert standard or informal contracted forms of English into the original form; `'s` is "is" after personal pronouns and wh-words; after indefinite pronouns it is "is" only when the next word starts a predicate (`someone's here`), and possessive before a noun (`someone's car`).
-    6. Remove commas (,) between digits
-    7. Remove periods (.) not followed by numbers
-    8. Remove symbols as well as diacritics from the text, where symbols are the characters with the Unicode category
-    starting with M, S, or P, except period, percent, and currency symbols that may be detected in the next step.
-    9. Detect any numeric expressions of numbers and currencies and replace with a form using Arabic numbers, e.g. “Ten
-    thousand dollars” → “$10000”.
-    10. Convert British spellings into American spellings.
-    11. Remove remaining symbols that are not part of any numeric expressions.
-    12. Replace any successive whitespace characters with a space.
+`EnglishTextNormalizer` began as a port of the normalizer described in Appendix C (p. 21) of [Robust Speech Recognition via Large-Scale Weak Supervision](https://cdn.openai.com/papers/whisper.pdf). Since then it has fixed several Whisper bugs and added rules so that a correct transcript matches its reference. In summary, it differs from Whisper in four ways:
 
-    With `tts_mode=True` (requires `pip install whisper_normalizer[tts]`) the text is prepared for speech
-    instead: step 9 is skipped so written numbers stay words, digits, currencies, percentages and decimals
-    are spelled out, and `&`, `+`, `=` and `@` are spoken as words. A leading `-` is
-    spoken as `minus`, phone numbers are read digit by digit, and decades such as
-    `1990s` are spoken as words.
+- **Bug fixes**: `one thousand million` keeps its multiplier. `1` only becomes `one` when it stands alone, so `1.5`, `$1` and `1%` are left alone.
+- **Better contractions**: `'s` can be a possessive (`John's car` → `johns car`), curly apostrophes work like straight ones, and `kinda`, `sorta`, `dunno` and `cause` are expanded.
+- **New rules for numbers and addresses**: leading zeros, a lone letter O, digits written apart, phone numbers, commas between numbers, street abbreviations, `mm` after a number, and clock times.
+- **New modes**: `compat="whisper"` gives exactly the same output as OpenAI's normalizer. `tts_mode=True` prepares text for speech synthesis.
 
-    Outside `tts_mode`, a few more tokens are normalized so that a correct transcript matches its reference:
+By default it applies these steps in order. **New** marks steps Whisper doesn't have, and **Changed** marks steps that work differently.
 
-    - A number with a leading zero keeps it: `415-555-0192` -> `4155550192`,
-    `account 0042` -> `account 0042`. Clock-time hours are the exception (`08:00` -> `8`).
-    - A lone `o` is zero only next to a number (`four oh five`, `4 O 5`), so
-    `S-I-O-B-H-A-N` and `O'Connor` keep the letter.
-    - Written phone numbers and single digits written apart are joined into one number,
-    as spoken digits are: `4 0 5`, `4 O 5`, `four oh five` and `405` all give `405`.
-    - A comma between numbers keeps them apart (`fifteen, nineteen forty` -> `15 1940`),
-    unless both are single digits, and so does every comma in a list ending in
-    "and"/"or" (`one, two, and three` -> `one 2 and 3`).
-    - `St` and `Dr` after a street name are `street` and `drive`; `ave`, `rd` and `blvd`
-    are `avenue`, `road` and `boulevard`.
-    - `mm` after a number is kept as `millimeters`.
-    - Clock times are written like spoken ones: `3:30 PM`, `3:30 p.m.` and
-    `three thirty PM` all give `3 30 pm`. Without am/pm, `3:30` and `three thirty` both give `330`.
+1. **New**: before lowercasing, apply the rules that need the original case and punctuation:
+   - Treat curly apostrophes (’) as straight ones.
+   - Join written phone numbers: `(714) 555-6789` → `7145556789`.
+   - Join single digits written apart, reading `o`/`oh` as zero: `4 O 5` → `405`.
+   - Keep numbers separated by a comma apart (`fifteen, nineteen forty` → `15 1940`) unless both are single digits. Every comma in a list ending in "and"/"or" also keeps its numbers apart.
+   - Expand `St`/`Dr` to `street`/`drive` after a street name. Before a name they stay titles (`Dr. Smith` → `doctor smith`).
+   - Read `mm` after a number as `millimeters` instead of dropping it as a filler.
+   - Read a lone `o` as zero only next to a number, so `O'Connor` and spelled names like `S-I-O-B-H-A-N` keep the letter.
+   - Write clock times the way they are spoken: `3:30` → `330`, `8:00` → `8`.
+   - Drop leading zeros that aren't part of an ID (clock hours, numbers next to a comma).
+2. Lowercase the text.
+3. Remove phrases between matching brackets (`[ ]`, `< >`).
+4. Remove phrases between matching parentheses.
+5. Remove the fillers hmm, mm, mhm, mmm, uh, um.
+6. Remove whitespace before an apostrophe.
+7. **Changed**: expand contracted and informal forms. `kinda`, `sorta`, `dunno` and `cause` are added. Whisper reads every `'s` as "is". Here, `'s` is "is" after personal pronouns and wh-words (`he's` → `he is`). After indefinite pronouns the next word decides (`someone's here` → `someone is here`, but `someone's car` → `someones car`). Everywhere else it is possessive (`John's` → `johns`).
+8. Remove commas between digits.
+9. Remove periods not followed by numbers.
+10. Remove symbols and diacritics (Unicode categories M, S and P), except period, percent and currency symbols.
+11. **Changed**: convert spelled-out numbers and currencies to Arabic numerals (`ten thousand dollars` → `$10000`), reading the numbers on each side of a comma separately (step 1). Leading zeros in IDs are kept (`account 0042`). `one thousand million` → `1000000000`, where Whisper gives `1000`. `1` becomes `one` only when it stands alone. A currency conversion that fails leaves only its own match unchanged, where Whisper puts the whole input string in its place.
+12. Convert British spellings to American ones.
+13. Remove any remaining symbols that aren't part of a number.
+14. Replace successive whitespace characters with a single space.
+15. **New**: join spoken phone numbers (`415 555 0192` → `4155550192`), write `p m` as `pm`, write times with am/pm as `3 30 pm`, and expand `ave`/`rd`/`blvd` to `avenue`/`road`/`boulevard`.
 
-    With `compat="whisper"` the output is the same as OpenAI Whisper's own `EnglishTextNormalizer`, without the
-    fixes this package has made since. Use it for WER that must be comparable with Whisper's. It cannot be
-    combined with `tts_mode`. See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html).
+### Modes
+
+- `compat="whisper"`: skips every **New** and **Changed** rule, so the output matches OpenAI Whisper's `EnglishTextNormalizer` exactly. Use it when your WER must be comparable with published Whisper results.
+- `tts_mode=True`: prepares text to be read aloud instead of scored. Skips steps 1, 11 and 15, so spelled-out numbers stay as words. Digits, currencies, percentages, decimals and ordinals are spelled out. `&`, `+`, `=` and `@` become words, a leading `-` becomes `minus`, phone numbers are read digit by digit, and decades are spoken (`1990s` → `nineteen nineties`). Requires `pip install whisper_normalizer[tts]` and can't be combined with `compat`.
+
+See [Differences from Whisper](07_whisper_differences.ipynb) for every case where the default output differs.
     """
 
     # (symbol) -> (major unit, major plural, minor unit, minor plural)
