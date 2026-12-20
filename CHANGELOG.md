@@ -22,6 +22,10 @@ The default English normalizer now applies these rules (#29, #30):
 - `mm` after a number becomes `millimeters` instead of being dropped as a filler.
 - Clock times match their spoken form: `3:30 PM` and `three thirty p.m.` both become `3 30 pm`, and `3:30` becomes `330`.
 
+**Removed**
+
+- Removed the `whisper_normalizer.evaluation` module (`wer`, `cer`, `oiwer`, `oiwer_alignment` and `llm_wer`). The package now focuses only on text normalization.
+
 **Fixed**
 
 - English `tts_mode` reads currency amounts with a scale word naturally: `$2.5 billion` becomes "two point five billion dollars" instead of "two dollars fifty cents billion" (#32).
