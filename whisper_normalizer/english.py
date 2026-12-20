@@ -21,6 +21,12 @@ from .basic import remove_symbols_and_diacritics
 from .international import _num2words_module, _validate_tts_lang
 
 
+def _validate_compat(compat: Optional[str]) -> None:
+    """Reject anything but `None` (this package's rules) and `"whisper"`."""
+    if compat not in (None, "whisper"):
+        raise ValueError(f"compat must be None or 'whisper', got {compat!r}")
+
+
 class EnglishNumberNormalizer:
     """
     Convert any spelled-out numbers into arabic numbers, while handling:
@@ -30,10 +36,14 @@ class EnglishNumberNormalizer:
     - spell out currency symbols after the number. e.g. `$20 million` -> `20000000 dollars`
     - spell out `one` and `ones`
     - interpret successive single-digit numbers as nominal: `one oh one` -> `101`
+
+    `compat="whisper"` gives the same output as OpenAI Whisper's own class.
     """
 
-    def __init__(self):
+    def __init__(self, compat: Optional[str] = None):
         super().__init__()
+        _validate_compat(compat)
+        self.compat = compat
 
         self.zeros = {"o", "oh", "zero"}
         self.ones = {
@@ -315,7 +325,7 @@ class EnglishNumberNormalizer:
                     # otherwise only the trailing group scales ("two hundred thousand").
                     value = (
                         before + residual * multiplier
-                        if residual
+                        if residual or self.compat == "whisper"
                         else before * multiplier
                     )
             elif current in self.multipliers_suffixed:
@@ -335,7 +345,7 @@ class EnglishNumberNormalizer:
                     residual = value % 1000
                     value = (
                         before + residual * multiplier
-                        if residual
+                        if residual or self.compat == "whisper"
                         else before * multiplier
                     )
                     yield output(str(value) + suffix)
@@ -645,6 +655,10 @@ class EnglishTextNormalizer:
     are spelled out, and `&`, `+`, `=` and `@` are spoken as words. A leading `-` is
     spoken as `minus`, phone numbers are read digit by digit, and decades such as
     `1990s` are spoken as words.
+
+    With `compat="whisper"` the output is the same as OpenAI Whisper's own `EnglishTextNormalizer`, without the
+    fixes this package has made since. Use it for WER that must be comparable with Whisper's. It cannot be
+    combined with `tts_mode`. See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html).
     """
 
     # (symbol) -> (major unit, major plural, minor unit, minor plural)
@@ -657,11 +671,34 @@ class EnglishTextNormalizer:
     # Symbols spoken in tts_mode; they would otherwise be stripped as punctuation.
     _TTS_SYMBOLS = {"&": " and ", "+": " plus ", "=": " equals ", "@": " at "}
 
-    def __init__(self, tts_mode: bool = False):
+    def __init__(self, tts_mode: bool = False, compat: Optional[str] = None):
+        _validate_compat(compat)
+        if tts_mode and compat:
+            raise ValueError("tts_mode and compat can't be used together")
         if tts_mode:
             _validate_tts_lang("en")
         self.tts_mode = tts_mode
+        self.compat = compat
         self.ignore_patterns = r"\b(hmm|mm|mhm|mmm|uh|um)\b"
+        if compat == "whisper":
+            informal = {}
+            # Whisper reads every "'s" as "is", possessives included.
+            apostrophe_s = {r"'s\b": " is"}
+        else:
+            informal = {
+                r"\bkinda\b": "kind of",
+                r"\bsorta\b": "sort of",
+                r"\bdunno\b": "do not know",
+                r"\bcause\b": "because",
+            }
+            # "'s" is "is" after unambiguous pronouns and wh-words. After
+            # indefinite pronouns the next word decides: "someone's here" is
+            # "someone is here", but "someone's car" is possessive.
+            apostrophe_s = {
+                rf"\b({_IS_SUBJECTS})'s\b": r"\1 is",
+                rf"\b({_INDEFINITE_SUBJECTS})'s\b": _expand_indefinite_s,
+                r"(?<=\w)'s\b": "s",
+            }
         self.replacers = {
             # common contractions
             r"\bwon't\b": "will not",
@@ -670,9 +707,6 @@ class EnglishTextNormalizer:
             r"\bain't\b": "aint",
             r"\by'all\b": "you all",
             r"\bwanna\b": "want to",
-            r"\bkinda\b": "kind of",
-            r"\bsorta\b": "sort of",
-            r"\bdunno\b": "do not know",
             r"\bgotta\b": "got to",
             r"\bgonna\b": "going to",
             r"\bi'ma\b": "i am going to",
@@ -680,7 +714,7 @@ class EnglishTextNormalizer:
             r"\bwoulda\b": "would have",
             r"\bcoulda\b": "could have",
             r"\bshoulda\b": "should have",
-            r"\bcause\b": "because",
+            **informal,
             r"\bma'am\b": "madam",
             # contractions in titles/prefixes
             r"\bmr\b": "mister ",
@@ -714,19 +748,14 @@ class EnglishTextNormalizer:
             # general contractions
             r"n't\b": " not",
             r"'re\b": " are",
-            # "'s" is "is" after unambiguous pronouns and wh-words. After
-            # indefinite pronouns the next word decides: "someone's here" is
-            # "someone is here", but "someone's car" is possessive.
-            rf"\b({_IS_SUBJECTS})'s\b": r"\1 is",
-            rf"\b({_INDEFINITE_SUBJECTS})'s\b": _expand_indefinite_s,
-            r"(?<=\w)'s\b": "s",
+            **apostrophe_s,
             r"'d\b": " would",
             r"'ll\b": " will",
             r"'t\b": " not",
             r"'ve\b": " have",
             r"'m\b": " am",
         }
-        self.standardize_numbers = EnglishNumberNormalizer()
+        self.standardize_numbers = EnglishNumberNormalizer(compat)
         self.standardize_spellings = EnglishSpellingNormalizer()
 
     def _spell(self, number: str) -> str:
@@ -816,7 +845,8 @@ class EnglishTextNormalizer:
 
     def __call__(self, s: str):
         s = s.lower()
-        s = s.replace("’", "'")  # curly apostrophes are contractions too
+        if self.compat != "whisper":
+            s = s.replace("’", "'")  # curly apostrophes are contractions too
 
         s = re.sub(r"[<\[][^>\]]*[>\]]", "", s)  # remove words between brackets
         s = re.sub(r"\(([^)]+?)\)", "", s)  # remove words between parenthesis
