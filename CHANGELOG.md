@@ -2,6 +2,38 @@
 
 <!-- do not remove -->
 
+## 1.1.0 - 2026-12-20
+
+This release changes the default English output so that written and spoken forms of numbers, addresses and times match, and adds `compat="whisper"` for output identical to OpenAI Whisper's.
+
+**Added**
+
+- `compat="whisper"` on `EnglishTextNormalizer`, `EnglishNumberNormalizer` and `Normalizer("en")` gives the same output as OpenAI Whisper's normalizer. It is only available for English and can't be combined with `tts_mode=True`; unsupported values raise `ValueError`.
+
+**Changed**
+
+The default English normalizer now applies these rules (#29, #30):
+
+- Leading zeros are kept: `account 0042` stays `account 0042`. Clock hours are the exception (`08:00` becomes `8`).
+- A lone "o" is zero only next to a number: `S-I-O-B-H-A-N` becomes `s i o b h a n`, while `four oh five` is still `405`.
+- Written phone numbers and single digits written apart are joined: `(714) 555-6789` becomes `7145556789` and `4 0 5` becomes `405`.
+- Commas keep numbers apart unless both are single digits: `fifteen, nineteen forty` becomes `15 1940`.
+- `St` and `Dr` after a street name become `street` and `drive`; before a name they stay titles. `ave`, `rd` and `blvd` become `avenue`, `road` and `boulevard`.
+- `mm` after a number becomes `millimeters` instead of being dropped as a filler.
+- Clock times match their spoken form: `3:30 PM` and `three thirty p.m.` both become `3 30 pm`, and `3:30` becomes `330`.
+
+**Fixed**
+
+- English `tts_mode` reads currency amounts with a scale word naturally: `$2.5 billion` becomes "two point five billion dollars" instead of "two dollars fifty cents billion" (#32).
+
+**Docs**
+
+- A new "Differences from Whisper" page lists every case where the default English output differs.
+
+**Migrating**
+
+- Re-run stored English baselines and WER references, because default output changes. Use `compat="whisper"` for scores comparable with published Whisper results.
+
 ## 1.0.1 - 2026-11-10
 
 This patch release fixes English apostrophe handling so possessive nouns are no longer read as "is".
