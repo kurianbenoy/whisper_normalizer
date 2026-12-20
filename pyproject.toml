@@ -51,3 +51,4 @@ include = ["whisper_normalizer*"]
 
 [tool.nbdev]
 jupyter_hooks = true
+custom_sidebar = true

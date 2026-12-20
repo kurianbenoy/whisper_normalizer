@@ -2,10 +2,10 @@ website:
   sidebar:
     contents:
       - index.ipynb
+      - 05_normalizer_api.ipynb
       - 00_basic.ipynb
       - 01_langinfo.ipynb
       - 02_english.ipynb
       - 03_international.ipynb
       - 04_indic_normalizer.ipynb
-      - 05_multilingual.ipynb
-      - 06_evaluation.ipynb
+      - 07_whisper_differences.ipynb
