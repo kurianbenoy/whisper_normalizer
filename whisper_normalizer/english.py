@@ -20,6 +20,142 @@ from more_itertools import windowed
 from .basic import remove_symbols_and_diacritics
 from .international import _num2words_module, _validate_tts_lang
 
+# Rules used only with `extended_rules=True`; the default output does not change.
+_SMALL_NUMBER_WORDS = (
+    "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
+    "fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
+    "fifty|sixty|seventy|eighty|ninety"
+)
+# A number with a leading zero is an ID ("0042"): it keeps its zeros, and a symbol
+# on it is dropped.
+_LEADING_ZERO = re.compile(r"(0[0-9]+)[%¢$€£]*")
+# A leading zero next to a colon, a comma or a non-ASCII digit is not an ID.
+_NOT_ID_ZERO = re.compile(
+    r"(?<![\d.,:])0+(?=[0-9]*,[0-9]|[0-9]+:[0-9])|(?<=:)0+(?=[0-9])"
+    r"|(?<=(?<![0-9]),)0+(?=[0-9])"
+    r"|(?<![\d.,:])0+(?=[^\x00-\x7f\D]|[¹²³⁰-⁹₀-₉])"
+)
+# A lone "o" is zero only next to a number, where it becomes the zero word "oh".
+_LONE_O = re.compile(r"(?<![\w'])(?<!\w\.)o(?!\w|\.\w|'clock)", re.IGNORECASE)
+_DIGIT_WORD = r"(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|oh|o)"
+_NUMBER_BEFORE = re.compile(rf"(?<![\w']){_DIGIT_WORD}[\s.,-]*$", re.IGNORECASE)
+_NUMBER_AFTER = re.compile(rf"[\s.,-]*{_DIGIT_WORD}(?![\w'])", re.IGNORECASE)
+# An "o" or "º" touching a digit is zero ("O4", "3º").
+_DIGIT_O = re.compile(r"(?<=\d)[oº](?![^\W\d_])|(?<![^\W\d_])[oº](?=\d)", re.IGNORECASE)
+# Spoken digits are joined into one number, so a written phone number is joined too ...
+_PHONE = re.compile(
+    r"(?<![\d.,-])(?:\(\d{3}\)\s*|\d{3}[-.\s])\d{3}[-.\s]\d{4}(?!\d|[.,-]\d)"
+    r"|(?<![\d.,-])\d{3}-\d{4}(?!\d|[.,-]\d)"
+)
+_SPOKEN_PHONE = re.compile(r"\b([0-9]{3}) ([0-9]{3}) ([0-9]{4})\b")
+# ... and so are single digits written apart ("4 0 5", "4 O 5", "4, oh, 5").
+_DIGIT = r"(?:[0-9]|o|oh)"
+_DIGIT_RUN = re.compile(
+    rf"(?<![\w.,'-]){_DIGIT}(?:\s+{_DIGIT})+(?![\w'-]|[.,]\d)", re.IGNORECASE
+)
+# A comma between numbers keeps them apart, unless both are single digits (an ID
+# read out one by one), and so does every comma in a list ending in "and"/"or".
+_SINGLE_DIGIT = re.compile(
+    r"[0-9]|zero|oh|o|one|two|three|four|five|six|seven|eight|nine", re.IGNORECASE
+)
+_ANY_NUMBER = rf"(?:[0-9]+|zero|oh|o|{_SMALL_NUMBER_WORDS}|hundred|thousand|million)"
+_NUMBER_LIST = re.compile(
+    rf"\b{_ANY_NUMBER}(?:,\s+{_ANY_NUMBER})*,?\s+(?:and|or)\s+{_ANY_NUMBER}\b",
+    re.IGNORECASE,
+)
+_NUMBER_COMMA = re.compile(
+    rf"\b({_ANY_NUMBER}),\s+(?=({_ANY_NUMBER})\b)", re.IGNORECASE
+)
+_BREAK = "\x00"  # numbers are read separately on each side
+# After a street name, "St" and "Dr" are street and drive. A street name is a
+# capitalized word that does not start a sentence, or follows a house number.
+_ST_DR = re.compile(r"\b(st|dr)\b\.?", re.IGNORECASE)
+_STREET_NAME_BEFORE = re.compile(
+    r"(?:(?<=[^.!?\s]\s)[A-Z][\w']*|\b[0-9][\w']*(?:\s+[\w']+)?)\s+$"
+)
+_NAME_AFTER = re.compile(r"\s*[A-Z]")
+_STREET = {"st": "street", "dr": "drive"}
+_STREET_SUFFIXES = {"ave": "avenue", "rd": "road", "blvd": "boulevard"}
+_STREET_SUFFIX = re.compile(r"\b(ave|rd|blvd)\b")
+# After a number, "mm" is millimeters, not a filler.
+_MILLIMETERS = re.compile(r"\s*\b(?:mm|millimet(?:er|re)s?)\b", re.IGNORECASE)
+_NUMBER_BEFORE_MM = re.compile(
+    rf"(?:[0-9]|\b(?:zero|{_SMALL_NUMBER_WORDS}|hundred|thousand|half))$",
+    re.IGNORECASE,
+)
+# "3:30" is written "330" and "8:00" is "8", as the spoken forms are; "p m" is "pm".
+_CLOCK_TIME = re.compile(r"\b(\d{1,2}):(\d{2})(?![0-9])")
+_SPLIT_MERIDIEM = re.compile(r"(?<=\d) ([ap]) m\b")
+_SUFFIX = re.compile(r"(?<![0-9])([0-9]+)\s+(st|nd|rd|th|s)\b")
+
+
+def _join_digits(match: Match) -> str:
+    digits = match.group(0).split()
+    if not any(digit.isdigit() for digit in digits):
+        return match.group(0)
+    return "".join(digit if digit.isdigit() else "0" for digit in digits)
+
+
+def _number_comma(match: Match) -> str:
+    if _SINGLE_DIGIT.fullmatch(match.group(1)) and _SINGLE_DIGIT.fullmatch(
+        match.group(2)
+    ):
+        return match.group(1) + " "
+    return match.group(1) + f" {_BREAK} "
+
+
+def _street(match: Match) -> str:
+    text = match.string
+    if _STREET_NAME_BEFORE.search(text, 0, match.start()) and not _NAME_AFTER.match(
+        text, match.end()
+    ):
+        return _STREET[match.group(1).lower()]
+    return match.group(0)
+
+
+def _lone_o(match: Match) -> str:
+    text = match.string
+    if _NUMBER_BEFORE.search(text, 0, match.start()) or _NUMBER_AFTER.match(
+        text, match.end()
+    ):
+        return "oh"
+    return match.group(0)
+
+
+def _millimeters(match: Match) -> str:
+    if _NUMBER_BEFORE_MM.search(match.string, 0, match.start()):
+        return " millimeters"
+    return match.group(0)
+
+
+def _join_clock_time(match: Match) -> str:
+    hour, minute = match.groups()
+    return str(int(hour if minute == "00" else hour + minute))
+
+
+def _suffix(match: Match) -> str:
+    number = match.group(1)
+    if (
+        _LEADING_ZERO.fullmatch(number)
+        and match.string[match.start() - 1 : match.start()] != "."
+    ):
+        return match.group(0)  # "007 rd" is not an ordinal
+    return number + match.group(2)
+
+
+def _extended_rules(s: str) -> str:
+    """Rules that need the original case and commas, run before lowercasing."""
+    s = _PHONE.sub(lambda match: re.sub(r"\D", "", match.group(0)), s)
+    s = _NUMBER_LIST.sub(lambda match: match.group(0).replace(",", f" {_BREAK}"), s)
+    s = _NUMBER_COMMA.sub(_number_comma, s)
+    s = _DIGIT_RUN.sub(_join_digits, s)
+    s = _ST_DR.sub(_street, s)
+    s = _MILLIMETERS.sub(_millimeters, s)
+    s = _LONE_O.sub(_lone_o, s)
+    s = _DIGIT_O.sub("oh", s)
+    s = _CLOCK_TIME.sub(_join_clock_time, s)
+    return _NOT_ID_ZERO.sub("", s)
+
 
 def _validate_compat(compat: Optional[str]) -> None:
     """Reject anything but `None` (this package's rules) and `"whisper"`."""
@@ -37,15 +173,21 @@ class EnglishNumberNormalizer:
     - spell out `one` and `ones`
     - interpret successive single-digit numbers as nominal: `one oh one` -> `101`
 
+    With `extended_rules=True`, a number with a leading zero keeps it (`0042`), and a
+    lone `o` is not a zero (`EnglishTextNormalizer` turns it into `oh` next to a number).
+
     `compat="whisper"` gives the same output as OpenAI Whisper's own class.
     """
 
-    def __init__(self, compat: Optional[str] = None):
+    def __init__(self, extended_rules: bool = False, compat: Optional[str] = None):
         super().__init__()
         _validate_compat(compat)
+        if extended_rules and compat:
+            raise ValueError("extended_rules and compat can't be used together")
         self.compat = compat
 
-        self.zeros = {"o", "oh", "zero"}
+        self.extended_rules = extended_rules
+        self.zeros = {"oh", "zero"} if extended_rules else {"o", "oh", "zero"}
         self.ones = {
             name: i
             for i, name in enumerate(
@@ -212,8 +354,22 @@ class EnglishNumberNormalizer:
                 continue
 
             next_is_numeric = next is not None and re.match(r"^\d+(\.\d+)?$", next)
+            if (
+                self.extended_rules
+                and next_is_numeric
+                and _LEADING_ZERO.fullmatch(next)
+            ):
+                next_is_numeric = None
             has_prefix = current[0] in self.prefixes
             current_without_prefix = current[1:] if has_prefix else current
+            leading_zero = self.extended_rules and _LEADING_ZERO.fullmatch(
+                current_without_prefix
+            )
+            if leading_zero:
+                if value is not None:
+                    yield output(value)
+                yield leading_zero.group(1)
+                continue
             if re.match(r"^\d+(\.\d+)?$", current_without_prefix):
                 # arabic numbers (potentially with signs and fractions)
                 f = to_fraction(current_without_prefix)
@@ -441,7 +597,10 @@ class EnglishNumberNormalizer:
         s = re.sub(r"([0-9])([a-z])", r"\1 \2", s)
 
         # but remove spaces which could be a suffix
-        s = re.sub(r"([0-9])\s+(st|nd|rd|th|s)\b", r"\1\2", s)
+        if self.extended_rules:
+            s = _SUFFIX.sub(_suffix, s)
+        else:
+            s = re.sub(r"([0-9])\s+(st|nd|rd|th|s)\b", r"\1\2", s)
 
         return s
 
@@ -656,9 +815,27 @@ class EnglishTextNormalizer:
     spoken as `minus`, phone numbers are read digit by digit, and decades such as
     `1990s` are spoken as words.
 
+    With `extended_rules=True` (off by default)
+    a few tokens are normalized so that a correct transcript matches its reference:
+
+    - A number with a leading zero keeps it: `415-555-0192` -> `4155550192`,
+    `account 0042` -> `account 0042`. Clock-time hours are the exception (`08:00` -> `8`).
+    - A lone `o` is zero only next to a number (`four oh five`, `4 O 5`), so
+    `S-I-O-B-H-A-N` and `O'Connor` keep the letter.
+    - Written phone numbers and single digits written apart are joined into one number,
+    as spoken digits are: `4 0 5`, `4 O 5`, `four oh five` and `405` all give `405`.
+    - A comma between numbers keeps them apart (`fifteen, nineteen forty` -> `15 1940`),
+    unless both are single digits, and so does every comma in a list ending in
+    "and"/"or" (`one, two, and three` -> `one 2 and 3`).
+    - `St` and `Dr` after a street name are `street` and `drive`; `ave`, `rd` and `blvd`
+    are `avenue`, `road` and `boulevard`.
+    - `mm` after a number is kept as `millimeters`.
+    - Clock times are written like spoken ones: `3:30 PM`, `3:30 p.m.` and
+    `three thirty PM` all give `330 pm`.
+
     With `compat="whisper"` the output is the same as OpenAI Whisper's own `EnglishTextNormalizer`, without the
     fixes this package has made since. Use it for WER that must be comparable with Whisper's. It cannot be
-    combined with `tts_mode`. See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html).
+    combined with `tts_mode` or `extended_rules`. See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html).
     """
 
     # (symbol) -> (major unit, major plural, minor unit, minor plural)
@@ -671,13 +848,23 @@ class EnglishTextNormalizer:
     # Symbols spoken in tts_mode; they would otherwise be stripped as punctuation.
     _TTS_SYMBOLS = {"&": " and ", "+": " plus ", "=": " equals ", "@": " at "}
 
-    def __init__(self, tts_mode: bool = False, compat: Optional[str] = None):
+    def __init__(
+        self,
+        tts_mode: bool = False,
+        extended_rules: bool = False,
+        compat: Optional[str] = None,
+    ):
         _validate_compat(compat)
         if tts_mode and compat:
             raise ValueError("tts_mode and compat can't be used together")
+        if tts_mode and extended_rules:
+            raise ValueError("tts_mode and extended_rules can't be used together")
+        if extended_rules and compat:
+            raise ValueError("extended_rules and compat can't be used together")
         if tts_mode:
             _validate_tts_lang("en")
         self.tts_mode = tts_mode
+        self.extended_rules = extended_rules
         self.compat = compat
         self.ignore_patterns = r"\b(hmm|mm|mhm|mmm|uh|um)\b"
         if compat == "whisper":
@@ -755,7 +942,9 @@ class EnglishTextNormalizer:
             r"'ve\b": " have",
             r"'m\b": " am",
         }
-        self.standardize_numbers = EnglishNumberNormalizer(compat)
+        self.standardize_numbers = EnglishNumberNormalizer(
+            extended_rules=extended_rules, compat=compat
+        )
         self.standardize_spellings = EnglishSpellingNormalizer()
 
     def _spell(self, number: str) -> str:
@@ -844,6 +1033,8 @@ class EnglishTextNormalizer:
         return f"{self._spell(year[:2])} {_pluralize(self._spell(year[2:]))}"
 
     def __call__(self, s: str):
+        if self.extended_rules:
+            s = _extended_rules(s)
         s = s.lower()
         if self.compat != "whisper":
             s = s.replace("’", "'")  # curly apostrophes are contractions too
@@ -865,6 +1056,8 @@ class EnglishTextNormalizer:
 
         if self.tts_mode:
             s = self._speak_numbers(s)
+        elif self.extended_rules:
+            s = " ".join(self.standardize_numbers(part) for part in s.split(_BREAK))
         else:
             s = self.standardize_numbers(s)
         s = self.standardize_spellings(s)
@@ -874,5 +1067,10 @@ class EnglishTextNormalizer:
         s = re.sub(r"([^0-9])%", r"\1 ", s)
 
         s = re.sub(r"\s+", " ", s)  # replace any successive whitespaces with a space
+
+        if self.extended_rules:
+            s = _SPOKEN_PHONE.sub(r"\1\2\3", s)
+            s = _SPLIT_MERIDIEM.sub(r" \1m", s)
+            s = _STREET_SUFFIX.sub(lambda match: _STREET_SUFFIXES[match.group(1)], s)
 
         return s
