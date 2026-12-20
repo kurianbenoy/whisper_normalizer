@@ -50,7 +50,7 @@ normalizer("I'm a little teapot, short and stout. Tip me over and pour me out!")
 
 ## Comparing with Whisper
 
-The English defaults include fixes that OpenAI Whisper does not have, such as keeping possessives (`John's car` becomes `johns car`, not `john is car`). To report WER comparable with Whisper's, turn them off:
+The English defaults include fixes that OpenAI Whisper does not have, such as keeping possessives (`John's car` becomes `johns car`, not `john is car`) and leading zeros (`account 0042` stays `account 0042`, not `account 42`). To report WER comparable with Whisper's, turn them off:
 
 ``` python
 from whisper_normalizer import Normalizer

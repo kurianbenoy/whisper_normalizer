@@ -20,7 +20,7 @@ from more_itertools import windowed
 from .basic import remove_symbols_and_diacritics
 from .international import _num2words_module, _validate_tts_lang
 
-# Rules used only with `extended_rules=True`; the default output does not change.
+# Rules Whisper does not have; `compat="whisper"` and `tts_mode` skip them.
 _SMALL_NUMBER_WORDS = (
     "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|"
     "fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
@@ -169,7 +169,7 @@ def _suffix(match: Match) -> str:
     return number + match.group(2)
 
 
-def _extended_rules(s: str) -> str:
+def _apply_text_rules(s: str) -> str:
     """Rules that need the original case and commas, run before lowercasing."""
     s = s.replace("’", "'")
     s = _PHONE.sub(lambda match: re.sub(r"\D", "", match.group(0)), s)
@@ -199,22 +199,19 @@ class EnglishNumberNormalizer:
     - spell out currency symbols after the number. e.g. `$20 million` -> `20000000 dollars`
     - spell out `one` and `ones`
     - interpret successive single-digit numbers as nominal: `one oh one` -> `101`
-
-    With `extended_rules=True`, a number with a leading zero keeps it (`0042`), and a
-    lone `o` is not a zero (`EnglishTextNormalizer` turns it into `oh` next to a number).
+    - keep leading zeros: `0042`
+    - read a lone `o` as zero only next to a number: `four o five` -> `405`
 
     `compat="whisper"` gives the same output as OpenAI Whisper's own class.
     """
 
-    def __init__(self, extended_rules: bool = False, compat: Optional[str] = None):
+    def __init__(self, compat: Optional[str] = None):
         super().__init__()
         _validate_compat(compat)
-        if extended_rules and compat:
-            raise ValueError("extended_rules and compat can't be used together")
         self.compat = compat
 
-        self.extended_rules = extended_rules
-        self.zeros = {"oh", "zero"} if extended_rules else {"o", "oh", "zero"}
+        # Outside compat mode `__call__` turns an "o" that means zero into "oh".
+        self.zeros = {"o", "oh", "zero"} if compat == "whisper" else {"oh", "zero"}
         self.ones = {
             name: i
             for i, name in enumerate(
@@ -382,14 +379,14 @@ class EnglishNumberNormalizer:
 
             next_is_numeric = next is not None and re.match(r"^\d+(\.\d+)?$", next)
             if (
-                self.extended_rules
+                self.compat is None
                 and next_is_numeric
                 and _LEADING_ZERO.fullmatch(next)
             ):
                 next_is_numeric = None
             has_prefix = current[0] in self.prefixes
             current_without_prefix = current[1:] if has_prefix else current
-            leading_zero = self.extended_rules and _LEADING_ZERO.fullmatch(
+            leading_zero = self.compat is None and _LEADING_ZERO.fullmatch(
                 current_without_prefix
             )
             if leading_zero:
@@ -626,7 +623,7 @@ class EnglishNumberNormalizer:
         s = re.sub(r"([0-9])([a-z])", r"\1 \2", s)
 
         # but remove spaces which could be a suffix
-        if self.extended_rules:
+        if self.compat is None:
             s = _SUFFIX.sub(_suffix, s)
         else:
             s = re.sub(r"([0-9])\s+(st|nd|rd|th|s)\b", r"\1\2", s)
@@ -661,6 +658,11 @@ class EnglishNumberNormalizer:
         return s
 
     def __call__(self, s: str):
+        if self.compat is None:
+            s = _LONE_O.sub(_lone_o, s)
+        return self._normalize(s)
+
+    def _normalize(self, s: str) -> str:
         s = self.preprocess(s)
         s = " ".join(word for word in self.process_words(s.split()) if word is not None)
         s = self.postprocess(s)
@@ -844,8 +846,7 @@ class EnglishTextNormalizer:
     spoken as `minus`, phone numbers are read digit by digit, and decades such as
     `1990s` are spoken as words.
 
-    With `extended_rules=True` (off by default)
-    a few tokens are normalized so that a correct transcript matches its reference:
+    Outside `tts_mode`, a few more tokens are normalized so that a correct transcript matches its reference:
 
     - A number with a leading zero keeps it: `415-555-0192` -> `4155550192`,
     `account 0042` -> `account 0042`. Clock-time hours are the exception (`08:00` -> `8`).
@@ -864,7 +865,7 @@ class EnglishTextNormalizer:
 
     With `compat="whisper"` the output is the same as OpenAI Whisper's own `EnglishTextNormalizer`, without the
     fixes this package has made since. Use it for WER that must be comparable with Whisper's. It cannot be
-    combined with `tts_mode` or `extended_rules`. See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html).
+    combined with `tts_mode`. See [Differences from Whisper](https://kurianbenoy.github.io/whisper_normalizer/whisper_differences.html).
     """
 
     # (symbol) -> (major unit, major plural, minor unit, minor plural)
@@ -880,20 +881,15 @@ class EnglishTextNormalizer:
     def __init__(
         self,
         tts_mode: bool = False,
-        extended_rules: bool = False,
         compat: Optional[str] = None,
     ):
         _validate_compat(compat)
         if tts_mode and compat:
             raise ValueError("tts_mode and compat can't be used together")
-        if tts_mode and extended_rules:
-            raise ValueError("tts_mode and extended_rules can't be used together")
-        if extended_rules and compat:
-            raise ValueError("extended_rules and compat can't be used together")
         if tts_mode:
             _validate_tts_lang("en")
         self.tts_mode = tts_mode
-        self.extended_rules = extended_rules
+        self._text_rules = not tts_mode and compat is None
         self.compat = compat
         self.ignore_patterns = r"\b(hmm|mm|mhm|mmm|uh|um)\b"
         if compat == "whisper":
@@ -971,9 +967,7 @@ class EnglishTextNormalizer:
             r"'ve\b": " have",
             r"'m\b": " am",
         }
-        self.standardize_numbers = EnglishNumberNormalizer(
-            extended_rules=extended_rules, compat=compat
-        )
+        self.standardize_numbers = EnglishNumberNormalizer(compat)
         self.standardize_spellings = EnglishSpellingNormalizer()
 
     def _spell(self, number: str) -> str:
@@ -1062,8 +1056,8 @@ class EnglishTextNormalizer:
         return f"{self._spell(year[:2])} {_pluralize(self._spell(year[2:]))}"
 
     def __call__(self, s: str):
-        if self.extended_rules:
-            s = _extended_rules(s)
+        if self._text_rules:
+            s = _apply_text_rules(s)
         s = s.lower()
         if self.compat != "whisper":
             s = s.replace("’", "'")  # curly apostrophes are contractions too
@@ -1085,8 +1079,8 @@ class EnglishTextNormalizer:
 
         if self.tts_mode:
             s = self._speak_numbers(s)
-        elif self.extended_rules:
-            s = " ".join(self.standardize_numbers(part) for part in s.split(_BREAK))
+        elif self._text_rules:
+            s = " ".join(self.standardize_numbers._normalize(part) for part in s.split(_BREAK))
         else:
             s = self.standardize_numbers(s)
         s = self.standardize_spellings(s)
@@ -1097,7 +1091,7 @@ class EnglishTextNormalizer:
 
         s = re.sub(r"\s+", " ", s)  # replace any successive whitespaces with a space
 
-        if self.extended_rules:
+        if self._text_rules:
             s = _SPOKEN_PHONE.sub(r"\1\2\3", s)
             s = _SPLIT_MERIDIEM.sub(r" \1m", s)
             s = _STREET_SUFFIX.sub(lambda match: _STREET_SUFFIXES[match.group(1)], s)
