@@ -30,7 +30,8 @@ _SMALL_NUMBER_WORDS = (
 # A number with a leading zero is an ID ("0042"): it keeps its zeros, sign and percent
 # sign, and a currency symbol on it is dropped.
 _LEADING_ZERO = re.compile(r"(0[0-9]+)[%¢$€£]*")
-# A leading zero next to a colon, a comma or a non-ASCII digit is not an ID.
+# A leading zero next to a colon, a comma inside a number ("08,000") or a non-ASCII
+# digit is not an ID. Numbers in a list ("02139, 02140") can be IDs and keep theirs.
 _NOT_ID_ZERO = re.compile(
     r"(?<![\d.,:])0+(?=[0-9]*,[0-9]|[0-9]+:[0-9])|(?<=:)0+(?=[0-9])"
     r"|(?<=(?<![0-9]),)0+(?=[0-9])"
@@ -86,9 +87,9 @@ _HOUSE_OR_ORDINAL = re.compile(
 )
 _NAME_AFTER = re.compile(r"\s*[A-Z]")
 _WORD_AFTER = re.compile(r"\s*\w")
-_CONTEXT = 100  # characters looked at before a token, so long texts stay linear
 _WORD_BEFORE = re.compile(r"(?<![\w'])[^\W\d_][\w']*\s+$")
 _PHRASE_END = re.compile(r"\s*(?:[,.;:!?]|\Z)")
+_CONTEXT = 100  # characters looked at before a token, so long texts stay linear
 _STREET = {"st": "street", "dr": "drive"}
 _STREET_SUFFIXES = {"ave": "avenue", "rd": "road", "blvd": "boulevard"}
 _STREET_SUFFIX = re.compile(r"\b(ave|rd|blvd)\b")
@@ -134,13 +135,13 @@ def _street(match: Match) -> str:
     elif _CAPITALIZED_START.search(before):
         # "Main St is closed", but "Thanks Dr. smith"
         street = token.lower() == "st"
-    else:
     elif (
         token.lower() == "st"
         and _WORD_BEFORE.search(before)
         and _PHRASE_END.match(text, match.end())
     ):
         street = True  # "on main st": "saint" needs a name after it
+    else:
         # Only when nothing follows: "3 saw dr smith" and "5th st louis" are titles.
         street = bool(_HOUSE_OR_ORDINAL.search(before)) and (
             token == "St" or not _WORD_AFTER.match(text, match.end())
@@ -854,7 +855,7 @@ By default it applies these steps in order. **New** marks steps Whisper doesn't 
    - Read `mm` after a number as `millimeters` instead of dropping it as a filler.
    - Read a lone `o` as zero only next to a number, so `O'Connor` and spelled names like `S-I-O-B-H-A-N` keep the letter.
    - Write clock times the way they are spoken: `3:30` → `330`, `8:00` → `8`.
-   - Drop leading zeros that aren't part of an ID (clock hours, numbers next to a comma).
+   - Drop leading zeros that aren't part of an ID (clock hours, numbers with a comma inside like `08,000`). Numbers in a list keep theirs: `02139, 02140`.
 2. Lowercase the text.
 3. Remove phrases between matching brackets (`[ ]`, `< >`).
 4. Remove phrases between matching parentheses.
