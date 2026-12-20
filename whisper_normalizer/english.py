@@ -26,8 +26,8 @@ _SMALL_NUMBER_WORDS = (
     "fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|"
     "fifty|sixty|seventy|eighty|ninety"
 )
-# A number with a leading zero is an ID ("0042"): it keeps its zeros, and a symbol
-# on it is dropped.
+# A number with a leading zero is an ID ("0042"): it keeps its zeros, sign and percent
+# sign, and a currency symbol on it is dropped.
 _LEADING_ZERO = re.compile(r"(0[0-9]+)[%¢$€£]*")
 # A leading zero next to a colon, a comma or a non-ASCII digit is not an ID.
 _NOT_ID_ZERO = re.compile(
@@ -36,7 +36,7 @@ _NOT_ID_ZERO = re.compile(
     r"|(?<![\d.,:])0+(?=[^\x00-\x7f\D]|[¹²³⁰-⁹₀-₉])"
 )
 # A lone "o" is zero only next to a number, where it becomes the zero word "oh".
-_LONE_O = re.compile(r"(?<![\w'])(?<!\w\.)o(?!\w|\.\w|'clock)", re.IGNORECASE)
+_LONE_O = re.compile(r"(?<![\w'])(?<!\w\.)o(?!\w|\.\w|'\w)", re.IGNORECASE)
 _DIGIT_WORD = r"(?:\d+|zero|one|two|three|four|five|six|seven|eight|nine|oh|o)"
 _NUMBER_BEFORE = re.compile(rf"(?<![\w']){_DIGIT_WORD}[\s.,-]*$", re.IGNORECASE)
 _NUMBER_AFTER = re.compile(rf"[\s.,-]*{_DIGIT_WORD}(?![\w'])", re.IGNORECASE)
@@ -58,29 +58,41 @@ _DIGIT_RUN = re.compile(
 _SINGLE_DIGIT = re.compile(
     r"[0-9]|zero|oh|o|one|two|three|four|five|six|seven|eight|nine", re.IGNORECASE
 )
-_ANY_NUMBER = rf"(?:[0-9]+|zero|oh|o|{_SMALL_NUMBER_WORDS}|hundred|thousand|million)"
+_MULTIPLIERS = (
+    "hundred|thousand|million|billion|trillion|quadrillion|quintillion|sextillion|"
+    "septillion|octillion|nonillion|decillion"
+)
+_ANY_NUMBER = rf"(?:[0-9]+|zero|oh|o|{_SMALL_NUMBER_WORDS}|{_MULTIPLIERS})"
 _NUMBER_LIST = re.compile(
-    rf"\b{_ANY_NUMBER}(?:,\s+{_ANY_NUMBER})*,?\s+(?:and|or)\s+{_ANY_NUMBER}\b",
+    rf"\b{_ANY_NUMBER}(?:,\s+{_ANY_NUMBER}){{0,30}},?\s+(?:and|or)\s+{_ANY_NUMBER}\b",
     re.IGNORECASE,
 )
 _NUMBER_COMMA = re.compile(
     rf"\b({_ANY_NUMBER}),\s+(?=({_ANY_NUMBER})\b)", re.IGNORECASE
 )
 _BREAK = "\x00"  # numbers are read separately on each side
-# After a street name, "St" and "Dr" are street and drive. A street name is a
-# capitalized word that does not start a sentence, or follows a house number.
+# After a street name, "St" and "Dr" are street and drive; see `_street`.
 _ST_DR = re.compile(r"\b(st|dr)\b\.?", re.IGNORECASE)
-_STREET_NAME_BEFORE = re.compile(
-    r"(?:(?<=[^.!?\s]\s)[A-Z][\w']*|\b[0-9][\w']*(?:\s+[\w']+)?)\s+$"
+# "123 Main St Boston": a house number and a capitalized name.
+_HOUSE_AND_NAME = re.compile(
+    r"\b[0-9]+[A-Za-z]?\s+(?!Prof)[A-Z][\w']*(?:\s+[A-Z][\w']*){0,2}\s+$"
+)
+_CAPITALIZED_BEFORE = re.compile(r"(?<=[^.!?\s]\s)[A-Z][\w']*\s+$")
+_CAPITALIZED_START = re.compile(r"(?:^|[.!?]\s+)[A-Z][\w']*\s+$")
+# "123 main st", "5th St"
+_HOUSE_OR_ORDINAL = re.compile(
+    r"\b(?:[0-9]+[A-Za-z]?\s+[A-Za-z][\w']*|[0-9]+(?:st|nd|rd|th))\s+$", re.IGNORECASE
 )
 _NAME_AFTER = re.compile(r"\s*[A-Z]")
+_WORD_AFTER = re.compile(r"\s*\w")
+_CONTEXT = 100  # characters looked at before a token, so long texts stay linear
 _STREET = {"st": "street", "dr": "drive"}
 _STREET_SUFFIXES = {"ave": "avenue", "rd": "road", "blvd": "boulevard"}
 _STREET_SUFFIX = re.compile(r"\b(ave|rd|blvd)\b")
 # After a number, "mm" is millimeters, not a filler.
-_MILLIMETERS = re.compile(r"\s*\b(?:mm|millimet(?:er|re)s?)\b", re.IGNORECASE)
+_MILLIMETERS = re.compile(r"(?:(?<=[0-9])|\s*\b)(?:mm|millimet(?:er|re)s?)\b", re.IGNORECASE)
 _NUMBER_BEFORE_MM = re.compile(
-    rf"(?:[0-9]|\b(?:zero|{_SMALL_NUMBER_WORDS}|hundred|thousand|half))$",
+    rf"(?:[0-9]|\b(?:zero|{_SMALL_NUMBER_WORDS}|{_MULTIPLIERS}|half))$",
     re.IGNORECASE,
 )
 # "3:30" is written "330" and "8:00" is "8", as the spoken forms are; "p m" is "pm".
@@ -105,17 +117,30 @@ def _number_comma(match: Match) -> str:
 
 
 def _street(match: Match) -> str:
-    text = match.string
-    if _STREET_NAME_BEFORE.search(text, 0, match.start()) and not _NAME_AFTER.match(
-        text, match.end()
-    ):
-        return _STREET[match.group(1).lower()]
-    return match.group(0)
+    """Expand "St" and "Dr" after a street name; otherwise they stay titles."""
+    text, token = match.string, match.group(1)
+    before = text[max(0, match.start() - _CONTEXT) : match.start()]
+    if _HOUSE_AND_NAME.search(before):
+        street = True
+    elif _NAME_AFTER.match(text, match.end()):
+        street = False  # "Dr. Smith", "St. Louis"
+    elif _CAPITALIZED_BEFORE.search(before):
+        street = True
+    elif _CAPITALIZED_START.search(before):
+        # "Main St is closed", but "Thanks Dr. smith"
+        street = token.lower() == "st"
+    else:
+        # Only when nothing follows: "3 saw dr smith" and "5th st louis" are titles.
+        street = bool(_HOUSE_OR_ORDINAL.search(before)) and (
+            token == "St" or not _WORD_AFTER.match(text, match.end())
+        )
+    return _STREET[token.lower()] if street else match.group(0)
 
 
 def _lone_o(match: Match) -> str:
     text = match.string
-    if _NUMBER_BEFORE.search(text, 0, match.start()) or _NUMBER_AFTER.match(
+    start = max(0, match.start() - _CONTEXT)
+    if _NUMBER_BEFORE.search(text, start, match.start()) or _NUMBER_AFTER.match(
         text, match.end()
     ):
         return "oh"
@@ -123,7 +148,8 @@ def _lone_o(match: Match) -> str:
 
 
 def _millimeters(match: Match) -> str:
-    if _NUMBER_BEFORE_MM.search(match.string, 0, match.start()):
+    start = max(0, match.start() - _CONTEXT)
+    if _NUMBER_BEFORE_MM.search(match.string, start, match.start()):
         return " millimeters"
     return match.group(0)
 
@@ -145,6 +171,7 @@ def _suffix(match: Match) -> str:
 
 def _extended_rules(s: str) -> str:
     """Rules that need the original case and commas, run before lowercasing."""
+    s = s.replace("’", "'")
     s = _PHONE.sub(lambda match: re.sub(r"\D", "", match.group(0)), s)
     s = _NUMBER_LIST.sub(lambda match: match.group(0).replace(",", f" {_BREAK}"), s)
     s = _NUMBER_COMMA.sub(_number_comma, s)
@@ -368,7 +395,9 @@ class EnglishNumberNormalizer:
             if leading_zero:
                 if value is not None:
                     yield output(value)
-                yield leading_zero.group(1)
+                sign = current[0] if current[0] in "+-" else ""
+                percent = "%" if "%" in current else ""
+                yield sign + leading_zero.group(1) + percent
                 continue
             if re.match(r"^\d+(\.\d+)?$", current_without_prefix):
                 # arabic numbers (potentially with signs and fractions)
