@@ -47,6 +47,10 @@ Report vulnerabilities through the process in `SECURITY.md`. Keep runtime depend
 
 ## Agent skills
 
+### Progress log and maintenance effort
+
+`docs/PROGRESS.md` records the day-by-day history and the effort to maintain the project. To update it or answer effort questions, follow `.agents/skills/progress-log/SKILL.md`.
+
 ### Issue tracker
 
 Issues and specs live as GitHub issues (`kurianbenoy/whisper_normalizer`), managed via the `gh` CLI. See `docs/agents/issue-tracker.md`.
