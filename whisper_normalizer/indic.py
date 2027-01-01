@@ -110,6 +110,8 @@ _TTS_SYMBOLS = {
     "#": " hash ",
 }
 _BARE_URL_PATTERN = r"\b(?:www\.)?[\w-]+\.(?:com|in|org|net|edu|gov|ai|co|io|info|biz|nic\.in|ac\.in|gov\.in)\b"
+# A number with digit grouping, Indian ("1,00,000") or international ("100,000"); "2,3" and "5, 100" are lists.
+_GROUPED_NUMBER_PATTERN = r"(?<!\d)(?<!\d[.,])(?:\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3}(?:,\d{3})+)(?!,?\d)"
 
 # %% ../nbs/04_indic_normalizer.ipynb #59898a24
 class BaseNormalizer(NormalizerI):
@@ -450,6 +452,12 @@ class BaseNormalizer(NormalizerI):
         text = text.replace(NormalizerI.ZERO_WIDTH_JOINER, "")
 
         text = self._normalize_punctuations(text)
+        # "1,00,000" is one number, not three: drop the commas so it is spelled as a whole.
+        text = re.sub(
+            _GROUPED_NUMBER_PATTERN,
+            lambda m: m[0].replace(",", "") if int(m[0][0]) else m[0],
+            text,
+        )
 
         if self.do_normalize_chandras:
             text = self._normalize_chandras(text)
